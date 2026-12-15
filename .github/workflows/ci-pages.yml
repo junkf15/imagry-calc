@@ -55,6 +55,8 @@ jobs:
           path: site
   deploy:
     needs: package
+    outputs:
+      page_url: ${{ steps.deployment.outputs.page_url }}
     runs-on: ubuntu-latest
     permissions:
       pages: write
@@ -69,3 +71,36 @@ jobs:
       - name: Deploy
         id: deployment
         uses: actions/deploy-pages@v4
+  smoke:
+    needs: deploy
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - name: Verify deployed files
+        env:
+          PAGE_URL: ${{ needs.deploy.outputs.page_url }}
+        run: python3 scripts/smoke.py
+  release:
+    needs: smoke
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - name: Publish versioned release after smoke checks
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          version=$(node --input-type=module -e "import {VERSION} from './config.mjs'; console.log(VERSION)")
+          if gh release view "v$version" >/dev/null 2>&1; then
+            echo "Release v$version already exists"
+          else
+            gh release create "v$version" --target "$GITHUB_SHA" --title "Imagery Calc v$version" --generate-notes
+          fi
