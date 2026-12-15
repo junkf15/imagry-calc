@@ -64,3 +64,28 @@ test('all five tabs navigate and preserve input state', async ({page}) => {
     }
     await expect(page.locator('#c')).toHaveValue('5');
 });
+
+test('buffer, comparison and portable config', async ({page}) => {
+    await page.goto('/');
+    await page.locator('#navStorage').click();
+    await expect(page.locator('#bufferStatus')).toContainText('sufficient');
+    await page.locator('#capacity').fill('1');
+    await expect(page.locator('#bufferStatus')).toContainText('exceeded');
+    await page.locator('#navSettings').click();
+    const values={w:1024,h:1024,b:16,fps:5,d:10,c:5,t:10,l:10,o:15,cameras:1,hours:8};
+    const config={schema:1,values,profiles:[{name:'Imported',values}],buffer:{outage:30,capacity:64}};
+    await page.locator('#importConfig').setInputFiles({name:'config.json',mimeType:'application/json',buffer:Buffer.from(JSON.stringify(config))});
+    await expect(page.locator('#exchangeStatus')).toContainText('imported');
+    await page.locator('#navCompare').click();
+    await page.locator('#compareProfile').selectOption('Imported');
+    await expect(page.locator('#compareResults')).toContainText('Saved Clip bandwidth');
+    await page.locator('#navCalculate').click();
+    await expect(page.locator('#c')).toHaveValue('5');
+    const download=page.waitForEvent('download');
+    await page.locator('#exportResults').click();
+    expect((await download).suggestedFilename()).toBe('imagery-results.csv');
+    await page.locator('#navSettings').click();
+    const configDownload=page.waitForEvent('download');
+    await page.locator('#exportConfig').click();
+    expect((await configDownload).suggestedFilename()).toBe('imagery-configurations.json');
+});
