@@ -30,7 +30,7 @@
     -->
     <meta charset="utf-8">
     <meta name="viewport" content="width=device-width,initial-scale=1">
-    <meta name="theme-color" content="#14283e">
+    <meta name="theme-color" content="#080f20">
     <meta name="apple-mobile-web-app-capable" content="yes">
     <link rel="manifest" href="manifest.webmanifest">
     <link rel="icon" type="image/jpeg" href="iris-icon.jpg">
@@ -50,8 +50,16 @@
          */
         body {
             font: 16px system-ui;
-            background: #edf2f7;
-            color: #14283e;
+            /* Dark overlay preserves contrast even over the brightest stars.
+               The licensed photo is fetched during the Pages build. */
+            background: #080f20;
+            color: #f8fafc;
+            color-scheme: dark;
+            min-height: 100vh;
+            background-image: linear-gradient(rgba(5, 10, 23, .45), rgba(5, 10, 23, .55)), url("milky-way.jpg");
+            background-position: center;
+            background-size: cover;
+            background-repeat: no-repeat;
             margin: 0;
         }
 
@@ -62,7 +70,11 @@
         }
 
         section {
-            background: white;
+            /* Translucent panel, not element opacity: text remains opaque.
+               A dark tint maintains contrast with the underlying photo. */
+            background: rgba(8, 17, 35, .78);
+            border: 1px solid rgba(192, 220, 255, .35);
+            box-shadow: 0 12px 30px rgba(0, 0, 0, .3);
             padding: 18px;
             border-radius: 16px;
             margin-bottom: 16px;
@@ -70,6 +82,7 @@
 
         h1 {
             font-size: 26px;
+            text-shadow: 0 2px 8px #000;
         }
 
         label {
@@ -84,7 +97,9 @@
             width: 100%;
             font: inherit;
             padding: 9px;
-            border: 1px solid #aab8c5;
+            background: rgba(6, 14, 29, .92);
+            color: #f8fafc;
+            border: 1px solid #91a7c1;
             border-radius: 8px;
             margin-top: 4px;
         }
@@ -102,10 +117,12 @@
             display: block;
             font-size: 24px;
             font-weight: 700;
+            color: #a5efff;
+            overflow-wrap: anywhere;
         }
 
         small {
-            color: #46596b;
+            color: #e2e8f0;
         }
 
         button {
@@ -113,7 +130,36 @@
             padding: 10px;
             border-radius: 8px;
             border: 1px solid #aab8c5;
-            background: white;
+            background: #12233d;
+            color: #f8fafc;
+        }
+        /* Keep keyboard focus visible and controls readable on small screens. */
+        input:focus-visible, select:focus-visible, button:focus-visible, a:focus-visible {
+            outline: 3px solid #a5efff;
+            outline-offset: 2px;
+        }
+
+        select option {
+            background: #12233d;
+            color: #f8fafc;
+        }
+
+        main > small {
+            display: block;
+            background: rgba(8, 17, 35, .85);
+            padding: 10px;
+            border-radius: 8px;
+        }
+
+        a {
+            color: #a5efff;
+        }
+
+        @media (max-width: 380px) {
+            main { padding: 12px; }
+            section { padding: 12px; }
+            .grid { grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); }
+            output { font-size: 20px; }
         }
     </style>
 </head>
@@ -220,7 +266,7 @@
             <small>Decimal MB and Mbps. Frame count rounded up to a whole frame. Packed pixel data assumed; select 16 bits for 12-bit samples stored in 16-bit words. Compression is an assumed ratio, not a measured result. Overhead is additional bytes as a percentage of payload.</small>
         </section>
 
-        <small>All calculations run locally. No account or data collection.</small>
+        <small>All calculations run locally. No account or data collection. Background: <a href="https://npgallery.nps.gov/AssetDetail/8626ef17-8163-4b4e-a742-d7439506f6d6">P. Gaines / NPS (public domain)</a>.</small>
     </main>
 
     <script>
