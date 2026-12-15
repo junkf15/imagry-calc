@@ -1,6 +1,8 @@
-import {VERSION, DEFAULTS, CAMERA_PRESETS, COMPRESSION_PRESETS} from './config.mjs';
+import {VERSION, DEFAULTS, BUFFER_DEFAULTS, CAMERA_PRESETS, COMPRESSION_PRESETS} from './config.mjs';
 import {calculate, valid, sensitivity} from './calculator.mjs';
 import {loadProfiles, saveProfile, persistProfiles} from './profiles.mjs';
+import {bufferModel} from './buffer.mjs';
+import {exportConfig, importConfig, mergeProfiles, resultsCSV, resultsText} from './exchange.mjs';
 
 // The HTML form is the view; config.mjs supplies its initial and reset values.
 // Keep all calculations in calculator.mjs so CI tests the actual production code.
@@ -130,10 +132,44 @@ function renderCompare(p) {
     } catch { container.textContent = 'Comparison exceeds numeric limits.'; }
 }
 
+// The buffer settings are independent of the camera form.
+function readBuffer() {
+    return Object.fromEntries(Object.keys(BUFFER_DEFAULTS).map(k => [k, el(k).value.trim() === '' ? NaN : Number(el(k).value)]));
+}
+function fillBuffer(settings) {
+    for (const k of Object.keys(BUFFER_DEFAULTS)) el(k).value = String(settings[k]);
+}
+function renderBuffer(p) {
+    try {
+        const settings = readBuffer();
+        const b = bufferModel(p, settings);
+        resultGrid(el('bufferResults'), [
+            ['Peak buffer', b.peak, ' GB'], ['End buffer', b.end, ' GB'],
+            ['Post-recording drain', b.drain / 3600, ' h'],
+            ['Payload generation', b.arrival * 8000, ' Mbps'],
+            ['Effective link', b.service * 8000, ' Mbps']
+        ]);
+        el('bufferStatus').textContent = b.overflow ? 'Buffer capacity exceeded.' : 'Buffer capacity sufficient.';
+    } catch (error) {
+        el('bufferResults').replaceChildren();
+        el('bufferStatus').textContent = error.message;
+    }
+}
+function download(name, text, type) {
+    const url = URL.createObjectURL(new Blob([text], {type}));
+    const anchor = document.createElement('a');
+    anchor.href = url;
+    anchor.download = name;
+    document.body.append(anchor);
+    anchor.click();
+    anchor.remove();
+    window.setTimeout(()=>URL.revokeObjectURL(url), 1000);
+}
 function render() {
     const p = readInputs();
     syncPresets(p);
     renderCompare(p);
+    renderBuffer(p);
     if (!form.checkValidity() || !valid(p)) {
         el('results').textContent = 'Enter valid values in all fields.';
         el('storageResults').replaceChildren();
@@ -174,12 +210,14 @@ el('appVersion').textContent = 'v' + VERSION;
 initPresets(el('cameraPreset'), CAMERA_PRESETS);
 initPresets(el('compressionPreset'), COMPRESSION_PRESETS);
 fillInputs(DEFAULTS);
+fillBuffer(BUFFER_DEFAULTS);
 refreshProfiles();
 form.addEventListener('input', render);
 form.addEventListener('submit', e => e.preventDefault());
 form.addEventListener('reset', e => {
     e.preventDefault();
     fillInputs(DEFAULTS);
+    fillBuffer(BUFFER_DEFAULTS);
     render();
 });
 el('cameraPreset').addEventListener('change', e => {
@@ -242,6 +280,49 @@ function navigate(name) {
 }
 for (const name of Object.keys(tabs)) el('nav' + name).addEventListener('click', () => navigate(name));
 navigate('Calculate');
+for (const id of Object.keys(BUFFER_DEFAULTS)) el(id).addEventListener('input', render);
+el('exportResults').addEventListener('click', () => {
+    try {
+        download('imagery-results.csv', resultsCSV(readInputs(), readBuffer()), 'text/csv');
+        el('resultsMessage').textContent = 'CSV prepared.';
+    } catch (error) { el('resultsMessage').textContent = error.message; }
+});
+el('shareResults').addEventListener('click', async () => {
+    try {
+        const text = resultsText(readInputs(), readBuffer());
+        if (navigator.share) {
+            await navigator.share({title:'Imagery Calc results', text});
+            el('resultsMessage').textContent = 'Share completed.';
+        } else if (navigator.clipboard?.writeText) {
+            await navigator.clipboard.writeText(text);
+            el('resultsMessage').textContent = 'Results copied.';
+        } else {
+            download('imagery-results.txt', text, 'text/plain');
+            el('resultsMessage').textContent = 'Text file prepared.';
+        }
+    } catch (error) { el('resultsMessage').textContent = error.name === 'AbortError' ? 'Share cancelled.' : error.message; }
+});
+el('exportConfig').addEventListener('click', () => {
+    try {
+        download('imagery-configurations.json', exportConfig(readInputs(), profiles, readBuffer()), 'application/json');
+        el('exchangeStatus').textContent = 'Configuration file prepared.';
+    } catch (error) { el('exchangeStatus').textContent = error.message; }
+});
+el('importConfig').addEventListener('change', async event => {
+    const file = event.target.files?.[0];
+    if (!file) return;
+    try {
+        if (file.size > 1000000) throw new RangeError('Configuration file too large.');
+        const imported = importConfig(await file.text());
+        commitProfiles(mergeProfiles(profiles, imported.profiles));
+        fillInputs(imported.values);
+        fillBuffer(imported.buffer);
+        refreshProfiles();
+        render();
+        el('exchangeStatus').textContent = 'Configuration imported.';
+    } catch (error) { el('exchangeStatus').textContent = 'Import failed: ' + error.message; }
+    finally { event.target.value = ''; }
+});
 render();
 
 // The service worker precaches every runtime module and the background.
