@@ -1,4 +1,4 @@
-import {DEFAULTS, CAMERA_PRESETS, COMPRESSION_PRESETS} from './config.mjs';
+import {VERSION, DEFAULTS, CAMERA_PRESETS, COMPRESSION_PRESETS} from './config.mjs';
 import {calculate, valid, sensitivity} from './calculator.mjs';
 import {loadProfiles, saveProfile, persistProfiles} from './profiles.mjs';
 
@@ -142,6 +142,7 @@ function render() {
     }
 }
 
+el('appVersion').textContent = 'v' + VERSION;
 initPresets(el('cameraPreset'), CAMERA_PRESETS);
 initPresets(el('compressionPreset'), COMPRESSION_PRESETS);
 fillInputs(DEFAULTS);
