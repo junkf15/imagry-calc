@@ -3,3 +3,6 @@ Thumbs.db
 node_modules/
 .env
 .env.*
+
+# Generated public-domain background asset
+/milky-way.jpg
