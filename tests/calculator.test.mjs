@@ -90,7 +90,7 @@ test('PWA manifest and all runtime assets', () => {
     const m=JSON.parse(readFileSync('manifest.webmanifest','utf8'));
     assert.equal(m.display,'standalone'); assert.equal(m.scope,'./');
     const sw=readFileSync('sw.js','utf8'); new vm.Script(sw);
-    for (const p of ['index.html','manifest.webmanifest','config.mjs','calculator.mjs','profiles.mjs','ui.mjs','buffer.mjs','exchange.mjs','milky-way.jpg',...m.icons.map(i=>i.src)]) {
+    for (const p of ['index.html','manifest.webmanifest','config.mjs','calculator.mjs','profiles.mjs','ui.mjs','buffer.mjs','exchange.mjs','help.mjs','milky-way.jpg',...m.icons.map(i=>i.src)]) {
         assert.ok(existsSync(p),p); assert.ok(sw.includes(p),p);
     }
     assert.match(html,/apple-touch-icon/);
