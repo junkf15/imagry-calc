@@ -1,6 +1,33 @@
 <!doctype html>
+<!--
+    IMAGERY CALC | Developer guide
+
+    This single-page application contains three cooperating layers:
+      1. HTML defines the input form, initial defaults and result containers.
+      2. CSS controls presentation and mobile layout.
+      3. JavaScript reads the inputs, validates them, computes the estimates,
+         updates the display and registers the offline service worker.
+
+    There is no backend, build step or runtime library. Calculations are
+    performed locally in the browser. The separate manifest.webmanifest
+    describes installation metadata; sw.js manages offline caching.
+
+    For permanent default changes, edit the input value attributes or the
+    selected bit-depth option, not the mathematical formulas. Update README
+    and any applicable regression tests; bump the service worker cache
+    version when changing runtime assets. See README.md for release steps.
+-->
 <html lang="en">
 <head>
+    <!--
+        MODULE 1: Browser and PWA configuration
+        UTF-8 defines text encoding. The viewport uses the device width
+        instead of a desktop-sized virtual viewport on mobile browsers.
+        Theme color controls supported browser chrome. The manifest and
+        icon links support installation and Home Screen presentation.
+        The Apple-specific capability hint is retained for compatibility.
+        These tags do not perform calculations or control data transfer.
+    -->
     <meta charset="utf-8">
     <meta name="viewport" content="width=device-width,initial-scale=1">
     <meta name="theme-color" content="#14283e">
@@ -12,6 +39,15 @@
 
     <!-- Application styles -->
     <style>
+        /*
+         * MODULE 2: Presentation (CSS)
+         * Establish the system font and base foreground/background colors.
+         * The main container caps content width on desktops and uses
+         * available width on smaller screens. Sections act as visual cards.
+         * Labels and full-width controls provide a consistent input layout.
+         * The two-column grid is shared by inputs and calculated outputs.
+         * Styling changes should be checked on narrow mobile screens.
+         */
         body {
             font: 16px system-ui;
             background: #edf2f7;
@@ -41,6 +77,8 @@
             margin: 12px 0;
         }
 
+        /* Include padding and borders in the declared control width.
+           Inherit the page font to keep numeric inputs visually consistent. */
         input,select {
             box-sizing: border-box;
             width: 100%;
@@ -51,12 +89,15 @@
             margin-top: 4px;
         }
 
+        /* Equal-width columns for the form and results; gap separates cells.
+           This affects layout only, not image dimensions or pixel sampling. */
         .grid {
             display: grid;
             grid-template-columns: 1fr 1fr;
             gap: 12px;
         }
 
+        /* Emphasize numerical results independently of their labels. */
         output {
             display: block;
             font-size: 24px;
@@ -80,22 +121,38 @@
     <main>
         <h1>Imagery Bandwidth Calculator</h1>
 
+        <!--
+            MODULE 3: Configuration and input form
+            The HTML value attributes are the persistent source-code defaults.
+            The browser's native form reset restores these attributes.
+            Users may edit values for the current session without changing
+            the repository. No preference persistence is implemented.
+            The element IDs are the contract between HTML and render().
+            Preserve them unless updating JavaScript and tests together.
+            min/step attributes provide browser-level numeric constraints;
+            JavaScript applies additional validation before calculation.
+        -->
         <!-- Default inputs: edit value attributes or the selected pixel-depth option. -->
         <section>
             <form id="f">
                 <div class="grid">
                     <label>
                         Width (px)
+                        <!-- Width: number of stored pixel columns per frame; positive integer. -->
                         <input id="w" type="number" min="1" step="1" value="1024">
                     </label>
 
                     <label>
                         Height (px)
+                        <!-- Height: number of stored pixel rows per frame; independent of width. -->
                         <input id="h" type="number" min="1" step="1" value="1024">
                     </label>
 
                     <label>
                         Stored bits/pixel
+                        <!-- Stored bits per pixel, not necessarily ADC resolution.
+                             Use the container width for unpacked samples.
+                             Move the selected attribute to change the default. -->
                         <select id="b">
                             <option>8</option>
                             <option>10</option>
@@ -109,38 +166,53 @@
 
                     <label>
                         Frame rate (Hz)
+                        <!-- Acquisition cadence in frames/second, not the display refresh rate. -->
                         <input id="fps" type="number" min="0.01" step="any" value="5">
                     </label>
 
                     <label>
                         Capture duration (s)
+                        <!-- Capture duration in seconds; multiplied by cadence to estimate frames. -->
                         <input id="d" type="number" min="0.01" step="any" value="10">
                     </label>
 
                     <label>
                         Compression ratio (:1)
+                        <!-- Compression factor: raw bytes divided by compressed bytes. 1 means none. -->
                         <input id="c" type="number" min="1" step="any" value="3">
                     </label>
 
                     <label>
                         Transfer deadline (s)
+                        <!-- Allowed transmission interval in seconds; independent of capture duration. -->
                         <input id="t" type="number" min="0.01" step="any" value="10">
                     </label>
 
                     <label>
                         Link capacity (Mbps)
+                        <!-- Sustained bandwidth available to this stream in decimal megabits/second. -->
                         <input id="l" type="number" min="0.01" step="any" value="10">
                     </label>
 
                     <label>
                         Extra link overhead (%)
+                        <!-- Additional bytes as a percentage of compressed payload; 15 means multiply by 1.15. -->
                         <input id="o" type="number" min="0" step="any" value="15">
                     </label>
                 </div>
+                <!-- Native form reset restores the initial HTML values.
+                     The reset event handler schedules a fresh calculation. -->
                 <button type="reset">Reset defaults</button>
             </form>
         </section>
 
+        <!--
+            MODULE 4: Results and accessibility
+            render() populates the results grid with label/output pairs and
+            sets the status text. aria-live="polite" requests that assistive
+            technology announce changes without interrupting the user.
+            The explanatory note records the calculation assumptions.
+        -->
         <!-- Calculated results -->
         <section aria-live="polite">
             <div id="results" class="grid"></div>
@@ -152,15 +224,45 @@
     </main>
 
     <script>
+    /*
+     * MODULE 5: Calculation engine (pure function)
+     *
+     * Input object contract:
+     *   w, h  : stored frame dimensions in pixels
+     *   b     : stored bits per pixel
+     *   fps   : frames per second
+     *   d     : acquisition duration in seconds
+     *   c     : raw/compressed size ratio (>= 1)
+     *   t     : transfer deadline in seconds
+     *   l     : sustained link capacity in Mbps
+     *   o     : additional overhead as a percent of compressed bytes
+     *
+     * The function assumes validated numeric inputs; render() validates
+     * them before calling it. It does not read or modify the DOM, perform
+     * encoding, access the network, or store user data. It is therefore
+     * suitable for direct unit testing.
+     *
+     * Units are decimal: 1 MB = 10^6 bytes, 1 Mbps = 10^6 bits/s.
+     * The factor 8 converts between bytes and bits.
+     */
     // Calculate data volumes and transfer requirements in decimal units.
     function calculate(p) {
         const {w, h, b, fps, d, c, t, l, o} = p;
+        // Frame count is rounded upward to model an integral number of
+        // captured frames. Raw rate uses nominal cadence, while raw volume
+        // uses the rounded frame count. Compression reduces stored volume;
+        // overhead is applied afterward to the compressed payload.
         const frames = Math.ceil(fps * d),
             raw = w * h * b * fps / 1e6,
             mb = w * h * b * frames / 8e6,
             compressed = mb / c,
             wire = compressed * (1 + o / 100);
 
+        // Return unrounded numerical results; formatting is handled by render().
+        // required = total transmitted megabits / allowed transfer interval.
+        // seconds  = total transmitted megabits / available link capacity.
+        // These estimates assume constant throughput and a buffered transfer;
+        // they do not model concurrent acquisition, latency or retransmission.
         return {
             frames, raw, mb, compressed, wire,
             required: wire * 8 / t,
@@ -168,10 +270,18 @@
         };
     }
 
+    /*
+     * MODULE 6: Browser integration and rendering
+     * Cache the form reference once. The script runs after the HTML form
+     * has been parsed because it appears at the end of the body.
+     */
     const f = document.querySelector('#f');
 
     // Read inputs, validate them, and display the results.
     function render() {
+        // Map the nine HTML control IDs to the calculation input object.
+        // Browser input values are strings; Number() converts them to numbers.
+        // Keep this ID list in sync with the controls above.
         const p = Object.fromEntries(
             ['w', 'h', 'b', 'fps', 'd', 'c', 't', 'l', 'o']
                 .map(k => [k, Number(document.getElementById(k).value)])
@@ -179,6 +289,11 @@
         const r = document.querySelector('#results'),
             s = document.querySelector('#status');
 
+        // Reject browser constraint violations, nonfinite values and
+        // out-of-range inputs before dividing by compression, time or rate.
+        // Note that this checks converted numbers; Number('') is zero.
+        // A blank overhead field can therefore behave like zero overhead.
+        // The current UI does not explicitly require every field to be filled.
         if (!f.checkValidity() ||
             Object.values(p).some(v => !Number.isFinite(v)) ||
             p.w < 1 || p.h < 1 || p.fps <= 0 ||
@@ -189,6 +304,11 @@
             return;
         }
 
+        // Compute results using the pure engine, then create display markup.
+        // Each tuple contains a fixed label, numeric result and unit suffix.
+        // toLocaleString displays at most two decimal places without rounding
+        // the underlying calculation. Only fixed strings and formatted
+        // numeric values are interpolated into this HTML.
         const a = calculate(p);
         r.innerHTML = [
             ['Frames', a.frames, ''],
@@ -204,17 +324,37 @@
             u + '</output></div>'
         ).join('');
 
+        // Compare full-precision required bandwidth with link capacity.
+        // Equality meets the deadline; a larger requirement exceeds it.
         s.textContent = a.required <= p.l
             ? 'Transfer fits within deadline.'
             : 'Transfer exceeds deadline.';
     }
 
+    /*
+     * MODULE 7: Application lifecycle
+     * Input events recalculate immediately. The reset event is delivered
+     * before the browser completes its default reset action, so defer the
+     * render to the next task. Prevent form submission/navigation because
+     * the calculator is local. The initial render populates the results
+     * as soon as the script executes.
+     */
     // Recalculate on input changes and after resetting the form.
     f.addEventListener('input', render);
     f.addEventListener('reset', () => setTimeout(render, 0));
     f.addEventListener('submit', e => e.preventDefault());
     render();
 
+    /*
+     * MODULE 8: Offline support and PWA lifecycle
+     * Register sw.js relative to this page so the app works under the
+     * GitHub Pages repository path. Service workers require a supported
+     * browser and secure context (HTTPS or localhost). The worker owns
+     * asset caching, cache versioning and offline request handling.
+     * Registration failure is logged; online calculations still work.
+     * Installation and offline caching are distinct: a successful initial
+     * online load is needed before offline use can be verified.
+     */
     // Register offline support when available.
     if ('serviceWorker' in navigator) {
         navigator.serviceWorker.register('./sw.js').catch(console.error);
