@@ -18,18 +18,23 @@ test('calculator defaults, live calculation, presets and reset', async ({page}) 
 test('saved configuration survives reload', async ({page}) => {
     await page.goto('/');
     await page.locator('#c').fill('5');
+    await page.locator('#navSettings').click();
     await page.locator('#profileName').fill('Browser test');
     await page.locator('#saveProfile').click();
     await expect(page.locator('#profileMessage')).toContainText('Saved');
     await page.reload();
+    await page.locator('#navSettings').click();
     await page.locator('#savedProfile').selectOption('Browser test');
     await page.locator('#loadProfile').click();
+    await page.locator('#navCalculate').click();
     await expect(page.locator('#c')).toHaveValue('5');
 });
 
 test('storage, sensitivity and mobile width', async ({page}) => {
     await page.goto('/');
+    await page.locator('#navStorage').click();
     await expect(page.locator('#storageResults')).toContainText('100.66');
+    await page.locator('#navAnalysis').click();
     await page.locator('#chartAxis').selectOption('hours');
     await page.locator('#chartMetric').selectOption('storageGB');
     await expect(page.locator('#chartTitle')).toContainText('storage');
@@ -46,4 +51,16 @@ test('offline application opens after cache activation', async ({page, context, 
     await page.reload();
     await expect(page.locator('#results')).toContainText('32.16');
     await context.setOffline(false);
+});
+
+test('all five tabs navigate and preserve input state', async ({page}) => {
+    await page.goto('/');
+    await page.locator('#c').fill('5');
+    for (const name of ['Storage','Analysis','Compare','Settings','Calculate']) {
+        const button = page.locator('#nav'+name);
+        await button.click();
+        await expect(button).toHaveAttribute('aria-current','page');
+        await expect(page.locator('#'+name.toLowerCase()+'Panel')).toBeVisible();
+    }
+    await expect(page.locator('#c')).toHaveValue('5');
 });
