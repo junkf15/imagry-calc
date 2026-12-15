@@ -80,15 +80,15 @@ Open [index.html](index.html). The input form is formatted into readable section
 
 | Input | Find in index.html | Current attribute |
 |---|---|---|
-| Width | [`id="w"`](index.html#L188) | `value="1024"` |
-| Height | [`id="h"`](index.html#L194) | `value="1024"` |
-| Stored bits/pixel | [`<select id="b">`](index.html#L202) | `<option selected>16</option>` |
-| Frame rate | [`id="fps"`](index.html#L216) | `value="5"` |
-| Capture duration | [`id="d"`](index.html#L222) | `value="10"` |
-| Compression ratio | [`id="c"`](index.html#L228) | `value="3"` |
-| Transfer deadline | [`id="t"`](index.html#L234) | `value="10"` |
-| Link capacity | [`id="l"`](index.html#L240) | `value="10"` |
-| Extra link overhead | [`id="o"`](index.html#L246) | `value="15"` |
+| Width | [`id="w"`](index.html#L189) | `value="1024"` |
+| Height | [`id="h"`](index.html#L195) | `value="1024"` |
+| Stored bits/pixel | [`<select id="b">`](index.html#L203) | `<option selected>16</option>` |
+| Frame rate | [`id="fps"`](index.html#L217) | `value="5"` |
+| Capture duration | [`id="d"`](index.html#L223) | `value="10"` |
+| Compression ratio | [`id="c"`](index.html#L229) | `value="3"` |
+| Transfer deadline | [`id="t"`](index.html#L235) | `value="10"` |
+| Link capacity | [`id="l"`](index.html#L241) | `value="10"` |
+| Extra link overhead | [`id="o"`](index.html#L247) | `value="15"` |
 
 For example, to change compression to 2:1 and overhead to 20%, change these two elements:
 
@@ -104,7 +104,7 @@ For a permanent change:
 1. Create a branch and edit index.html using GitHub's file editor or a local editor.
 2. Update the default table and expected outputs in this README.
 3. Update the default assertions in `tests/calculator.test.mjs` (including baseline expected numbers and affected regression cases) and the matching GREP assertions in `tests/source-checks.sh`.
-4. Increment the cache version in [sw.js](sw.js), currently `imagery-calc-v4`, so installed applications refresh cached assets.
+4. Increment the cache version in [sw.js](sw.js), currently `imagery-calc-v5`, so installed applications refresh cached assets.
 5. Commit, open a pull request, run and review available checks, then merge to main. Check GitHub Pages deployment and reload the live app online.
 6. Verify the new startup values, Reset defaults, output calculations and offline behavior.
 
@@ -138,4 +138,4 @@ No backend, API key or external runtime library is required. Inputs are processe
 
 ## Background photography
 
-Milky Way over Rocky Mountain National Park — P. Gaines / National Park Service. [Source and public-domain rights](https://npgallery.nps.gov/AssetDetail/8626ef17-8163-4b4e-a742-d7439506f6d6). Original 1280 × 1600 JPEG. The build fetches it from NPS using `scripts/fetch-background.sh` and hosts it with the app for offline caching. The browser uses a dark overlay and translucent cards; a solid dark background remains if the image cannot load. No external image request is made by the deployed browser app.
+Milky Way over Rocky Mountain National Park — P. Gaines / National Park Service. [Source and public-domain rights](https://npgallery.nps.gov/AssetDetail/8626ef17-8163-4b4e-a742-d7439506f6d6). Original 1280 × 1600 JPEG. The build fetches it from NPS using `scripts/fetch-background.sh` and hosts it with the app for offline caching. The browser uses a dark overlay and 85% transparent cards; a solid dark background remains if the image cannot load. No external image request is made by the deployed browser app.
