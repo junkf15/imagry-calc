@@ -106,6 +106,14 @@ Keys correspond to HTML control IDs. w/h = pixels; b = stored bits; fps = Hz; d/
 
 For permanent changes, use a feature branch, update the defaults regression fixture and affected expected results in tests, update this README, bump the service-worker cache version, open a PR and require passing CI before merging.
 
+## Version 1.2.0: navigation, buffering and exchange
+
+The bottom navigation provides Calculate, Storage, Analysis, Compare and Settings. Inputs remain active across tabs. Settings contains saved profiles; Compare compares current inputs against one saved profile. Calculate provides CSV results and native sharing (clipboard or text-file fallback). Settings exports or imports a versioned JSON file containing the active inputs, buffer settings and saved profiles. Import validates the entire file before applying it; matching saved names are replaced, others remain. Files never leave the device unless the user shares them.
+
+Storage includes an initially empty compressed-payload buffer with a single initial link outage, then continuous availability. It uses the configured recording hours and simultaneous camera count. Buffer defaults in config.mjs are 60 seconds of outage and 128 decimal GB capacity. Let A = raw Mbps / compression / 8000 (GB/s), S = link Mbps / (1 + overhead/100) / 8000 (GB/s), T = recording hours × 3600 and U = min(outage,T). Occupancy at outage end is A×U; end occupancy is max(0,A×U+(A-S)×(T-U)); peak is the larger of those two. Drain time after recording is end/S plus any remaining outage. Capacity comparison flags overflow, not a data-loss simulation. This is a fluid approximation; packet/frame bursts, repeated outages, rate variations and filesystem overhead are not modeled.
+
+See [changelog](CHANGELOG.md), [release/rollback guide](docs/RELEASE.md) and [CI/CD guide](docs/CI-CD.md). The app displays the semantic version from config.mjs.
+
 ## Repository structure
 
 | File | Purpose |
@@ -115,6 +123,9 @@ For permanent changes, use a feature branch, update the defaults regression fixt
 | [calculator.mjs](calculator.mjs) | Pure calculations, validation and chart data |
 | [profiles.mjs](profiles.mjs) | Saved configuration storage |
 | [ui.mjs](ui.mjs) | UI, event handling and chart rendering |
+| [buffer.mjs](buffer.mjs) | Buffer model |
+| [exchange.mjs](exchange.mjs) | Configuration JSON and results export |
+| [playwright.config.mjs](playwright.config.mjs) | Real-browser test configuration |
 | [eslint.config.mjs](eslint.config.mjs) | JavaScript static analysis rules |
 | [manifest.webmanifest](manifest.webmanifest) | PWA name, launch scope and icon metadata |
 | [sw.js](sw.js) | Offline caching and service worker version |
