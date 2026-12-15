@@ -90,6 +90,8 @@ export function createHelp(doc) {
             p.textContent = heading ? heading + ': ' + value : value;
             body.append(p);
         }
+        const rect = button.getBoundingClientRect?.();
+        panel.classList.toggle?.('help-top', Boolean(rect && rect.top > (doc.defaultView?.innerHeight || 0) / 2));
         panel.hidden = false;
     }
     function bind(button, key, label, note = '') {
