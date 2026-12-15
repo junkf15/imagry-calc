@@ -16,19 +16,21 @@ class Element {
     addEventListener(event,fn) {this.events[event]=fn;}
     setAttribute() {}
     checkValidity() {return true;}
-    fire(event) {this.events[event]({target:this,preventDefault(){}});}
+    fire(event) {return this.events[event]({target:this,preventDefault(){}});}
+    click() {}
+    remove() {}
 }
 const html=readFileSync('index.html','utf8');
 const nodes=Object.fromEntries([...html.matchAll(/\sid="([^"]+)"/g)].map(m=>[m[1],new Element()]));
 nodes.chartAxis.value='c'; nodes.chartMetric.value='required';
 const map=new Map();
 Object.defineProperty(globalThis,'document',{configurable:true,value:{
-    getElementById:id=>nodes[id],createElement:()=>new Element()
+    getElementById:id=>nodes[id],createElement:()=>new Element(),body:new Element()
 }});
 Object.defineProperty(globalThis,'window',{configurable:true,value:{
-    localStorage:{getItem:k=>map.get(k),setItem:(k,v)=>map.set(k,v)}
+    localStorage:{getItem:k=>map.get(k),setItem:(k,v)=>map.set(k,v)},setTimeout:fn=>fn()
 }});
-Object.defineProperty(globalThis,'navigator',{configurable:true,value:{}});
+Object.defineProperty(globalThis,'navigator',{configurable:true,value:{clipboard:{writeText:async text=>{map.set('clipboard',text);}}}});
 await import('../ui.mjs');
 
 test('UI initializes from config and renders',()=>{
@@ -60,4 +62,28 @@ test('blank overhead and invalid link are rejected; chart updates',()=>{
     nodes.f.fire('reset'); nodes.chartAxis.value='hours'; nodes.chartMetric.value='storageGB';
     nodes.chartMetric.fire('change'); assert.match(nodes.chartTitle.textContent,/storage/);
     assert.ok(nodes.chart.children.length>=7);
+});
+
+test('navigation, buffer and comparison use live configuration',()=>{
+    nodes.navStorage.fire('click'); assert.equal(nodes.storagePanel.hidden,false);
+    nodes.capacity.value='1'; nodes.capacity.fire('input'); assert.match(nodes.bufferStatus.textContent,/exceeded/);
+    nodes.f.fire('reset'); assert.match(nodes.bufferStatus.textContent,/sufficient/);
+    nodes.profileName.value='Compare'; nodes.saveProfile.fire('click');
+    nodes.compareProfile.value='Compare'; nodes.compareProfile.fire('change');
+    assert.equal(nodes.compareResults.children.length,8);
+    nodes.navCompare.fire('click'); assert.equal(nodes.comparePanel.hidden,false);
+});
+test('export, share and import UI handlers',async()=>{
+    nodes.f.fire('reset');
+    nodes.exportResults.fire('click'); assert.match(nodes.resultsMessage.textContent,/prepared/);
+    await nodes.shareResults.fire('click'); assert.match(nodes.resultsMessage.textContent,/copied/);
+    assert.match(map.get('clipboard'),/Peak buffer/);
+    nodes.exportConfig.fire('click'); assert.match(nodes.exchangeStatus.textContent,/prepared/);
+    const config={schema:1,values:{...DEFAULTS,c:7},profiles:[],buffer:{outage:0,capacity:64}};
+    nodes.importConfig.files=[{size:100,text:async()=>JSON.stringify(config)}];
+    await nodes.importConfig.fire('change'); assert.match(nodes.exchangeStatus.textContent,/imported/);
+    assert.equal(nodes.c.value,'7');
+    nodes.importConfig.files=[{size:10,text:async()=>'{'}];
+    await nodes.importConfig.fire('change'); assert.match(nodes.exchangeStatus.textContent,/failed/);
+    nodes.f.fire('reset');
 });
