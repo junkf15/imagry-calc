@@ -61,6 +61,7 @@
             background-size: cover;
             background-repeat: no-repeat;
             margin: 0;
+            text-shadow: 0 1px 3px #000, 0 0 8px #000;
         }
 
         main {
@@ -71,8 +72,8 @@
 
         section {
             /* Translucent panel, not element opacity: text remains opaque.
-               A dark tint maintains contrast with the underlying photo. */
-            background: rgba(8, 17, 35, .78);
+               A 15% opaque tint reveals 85% of the underlying background. */
+            background: rgba(8, 17, 35, .15);
             border: 1px solid rgba(192, 220, 255, .35);
             box-shadow: 0 12px 30px rgba(0, 0, 0, .3);
             padding: 18px;
@@ -97,7 +98,7 @@
             width: 100%;
             font: inherit;
             padding: 9px;
-            background: rgba(6, 14, 29, .92);
+            background: rgba(6, 14, 29, .70);
             color: #f8fafc;
             border: 1px solid #91a7c1;
             border-radius: 8px;
@@ -146,7 +147,7 @@
 
         main > small {
             display: block;
-            background: rgba(8, 17, 35, .85);
+            background: rgba(8, 17, 35, .15);
             padding: 10px;
             border-radius: 8px;
         }
