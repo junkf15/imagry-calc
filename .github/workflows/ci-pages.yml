@@ -9,8 +9,9 @@ permissions:
   contents: read
 jobs:
   test:
-    runs-on: ubuntu-latest
-    timeout-minutes: 10
+    # Pin to a Playwright-supported distribution instead of drifting ubuntu-latest.
+    runs-on: ubuntu-24.04
+    timeout-minutes: 20
     steps:
       - uses: actions/checkout@v4
         with:
@@ -23,7 +24,19 @@ jobs:
       - name: ESLint
         run: npm exec --yes --package=eslint@9.39.1 -- eslint --max-warnings 0 .
       - run: bash tests/source-checks.sh
-      - run: node --test tests/*.test.mjs
+      - name: Unit tests and coverage
+        run: node --experimental-test-coverage --test-coverage-include='*.mjs' --test-coverage-exclude='tests/**' --test-coverage-exclude='e2e/**' --test-coverage-lines=80 --test-coverage-branches=65 --test-coverage-functions=75 --test tests/*.test.mjs
+      - name: Install Playwright
+        run: npm install --no-save --no-package-lock @playwright/test@1.51.1
+      - run: npx playwright install --with-deps chromium webkit
+      - name: Browser regression tests
+        run: npx playwright test
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: playwright-report
+          path: playwright-report/
+          if-no-files-found: ignore
       - name: Secret scan
         run: docker run --rm -v "$PWD:/repo:ro" zricethezav/gitleaks:v8.24.3 git /repo --redact --no-banner
   package:
@@ -37,12 +50,14 @@ jobs:
       - run: |
           bash scripts/fetch-background.sh
           mkdir site
-          cp index.html config.mjs calculator.mjs profiles.mjs ui.mjs sw.js manifest.webmanifest iris-icon.jpg milky-way.jpg .nojekyll site/
+          cp index.html config.mjs calculator.mjs profiles.mjs ui.mjs buffer.mjs exchange.mjs sw.js manifest.webmanifest iris-icon.jpg milky-way.jpg .nojekyll site/
       - uses: actions/upload-pages-artifact@v3
         with:
           path: site
   deploy:
     needs: package
+    outputs:
+      page_url: ${{ steps.deployment.outputs.page_url }}
     runs-on: ubuntu-latest
     permissions:
       pages: write
@@ -57,3 +72,36 @@ jobs:
       - name: Deploy
         id: deployment
         uses: actions/deploy-pages@v4
+  smoke:
+    needs: deploy
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - name: Verify deployed files
+        env:
+          PAGE_URL: ${{ needs.deploy.outputs.page_url }}
+        run: python3 scripts/smoke.py
+  release:
+    needs: smoke
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - name: Publish versioned release after smoke checks
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          version=$(node --input-type=module -e "import {VERSION} from './config.mjs'; console.log(VERSION)")
+          if gh release view "v$version" >/dev/null 2>&1; then
+            echo "Release v$version already exists"
+          else
+            gh release create "v$version" --target "$GITHUB_SHA" --title "Imagery Calc v$version" --generate-notes
+          fi

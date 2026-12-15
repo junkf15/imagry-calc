@@ -1,3 +1,6 @@
+// Semantic release version, used by the UI and release workflow.
+export const VERSION = '1.2.0';
+
 /**
  * Single source of truth for factory defaults and illustrative presets.
  * Units: pixels, stored bits/pixel, Hz, seconds, Mbps, percent, hours.
@@ -26,3 +29,6 @@ export const COMPRESSION_PRESETS = Object.freeze([
     {name: 'Viewing-quality example — 50:1', c: 50},
     {name: 'High compression example — 100:1', c: 100}
 ]);
+
+// Independent buffer-model settings: seconds of initial outage and payload GB.
+export const BUFFER_DEFAULTS = Object.freeze({outage: 60, capacity: 128});
