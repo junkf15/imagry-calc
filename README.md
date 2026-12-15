@@ -76,19 +76,19 @@ The transfer-time estimate assumes constant available throughput and no overlap 
 
 ## Change permanent defaults in the source code
 
-Open [index.html](index.html). The input form is currently written on one long line, so search for the element IDs below instead of relying on line numbers. Edit the `value` attribute on the matching input; for stored bit depth move the `selected` attribute to the desired existing option.
+Open [index.html](index.html). The input form is formatted into readable sections. Search for the element IDs below or use the linked line references; line numbers may change in later releases. Edit the `value` attribute on the matching input; for stored bit depth move the `selected` attribute to the desired existing option.
 
 | Input | Find in index.html | Current attribute |
 |---|---|---|
-| Width | `id="w"` | `value="1024"` |
-| Height | `id="h"` | `value="1024"` |
-| Stored bits/pixel | `<select id="b">` | `<option selected>16</option>` |
-| Frame rate | `id="fps"` | `value="5"` |
-| Capture duration | `id="d"` | `value="10"` |
-| Compression ratio | `id="c"` | `value="3"` |
-| Transfer deadline | `id="t"` | `value="10"` |
-| Link capacity | `id="l"` | `value="10"` |
-| Extra link overhead | `id="o"` | `value="15"` |
+| Width | [`id="w"`](index.html#L89) | `value="1024"` |
+| Height | [`id="h"`](index.html#L94) | `value="1024"` |
+| Stored bits/pixel | [`<select id="b">`](index.html#L99) | `<option selected>16</option>` |
+| Frame rate | [`id="fps"`](index.html#L112) | `value="5"` |
+| Capture duration | [`id="d"`](index.html#L117) | `value="10"` |
+| Compression ratio | [`id="c"`](index.html#L122) | `value="3"` |
+| Transfer deadline | [`id="t"`](index.html#L127) | `value="10"` |
+| Link capacity | [`id="l"`](index.html#L132) | `value="10"` |
+| Extra link overhead | [`id="o"`](index.html#L137) | `value="15"` |
 
 For example, to change compression to 2:1 and overhead to 20%, change these two elements:
 
