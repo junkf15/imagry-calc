@@ -211,6 +211,13 @@
             <button id="deleteProfile" type="button">Delete</button>
             <p id="profileMessage" role="status"></p>
             <small>Same name replaces an existing configuration. Saved locally, not synced.</small>
+            <h2>Configuration portability</h2>
+            <button id="exportConfig" type="button">Export configurations (JSON)</button>
+            <label>Import configuration file
+                <input id="importConfig" type="file" accept=".json,application/json">
+            </label>
+            <small>Import loads the active configuration and buffer settings; matching saved names are replaced, unrelated profiles are retained. Only import trusted files.</small>
+            <p id="exchangeStatus" role="status"></p>
         </section>
 
         <section id="calculatePanel">
@@ -311,6 +318,9 @@
             <h2>Clip and continuous bandwidth</h2>
             <div id="results" class="grid"></div>
             <p id="status"></p>
+            <button id="exportResults" type="button">Export results (CSV)</button>
+            <button id="shareResults" type="button">Share / copy results</button>
+            <p id="resultsMessage" role="status"></p>
             <small>Decimal MB and Mbps. Frame count rounded up to a whole frame. Packed pixel data assumed; select 16 bits for 12-bit samples stored in 16-bit words. Compression is an assumed ratio, not a measured result. Overhead is additional bytes as a percentage of payload. All cameras use identical settings and share the specified link.</small>
         </section>
 
@@ -319,6 +329,14 @@
             <h2>Continuous recording storage</h2>
             <div id="storageResults" class="grid"></div>
             <small>Decimal GB/TB, excluding transport overhead and filesystem metadata.</small>
+            <h2>Data buffer occupancy</h2>
+            <div class="grid">
+                <label>Initial link outage (s)<input id="outage" type="number" min="0" step="any" required></label>
+                <label>Buffer capacity (GB)<input id="capacity" type="number" min="0.01" step="any" required></label>
+            </div>
+            <div id="bufferResults" class="grid"></div>
+            <p id="bufferStatus" role="status"></p>
+            <small>Initially empty buffer. Continuous recording for the configured hours; link starts after one initial outage and remains available. Overhead reduces effective payload service. Peak is unconstrained; overflow does not simulate data loss. Fluid approximation excludes individual frame bursts.</small>
         </section>
 
         <!-- The chart sweeps one variable with the remaining inputs held constant. -->
