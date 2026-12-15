@@ -173,6 +173,18 @@
         .chart-track { height: 12px; background: rgba(6, 14, 29, .70); border-radius: 6px; }
         .chart-bar { height: 100%; background: #79c9eb; border-radius: 6px; }
         .chart-row.current .chart-bar { background: #ffdc89; }
+        /* Fixed navigation respects iPhone bottom safe area. */
+        main { padding-bottom: calc(100px + env(safe-area-inset-bottom, 0px)); }
+        .bottom-nav {
+            position: fixed; z-index: 10; bottom: 0; left: 0; right: 0;
+            display: grid; grid-template-columns: repeat(5, minmax(0, 1fr));
+            background: #101d32; border-top: 1px solid #91a7c1;
+            padding: 5px 4px calc(5px + env(safe-area-inset-bottom, 0px));
+        }
+        .bottom-nav button { margin: 0; padding: 8px 2px; border: 0; font-size: 12px; background: transparent; min-height: 48px; }
+        .bottom-nav button[aria-current="page"] { color: #a5efff; background: #243b56; font-weight: bold; }
+        .bottom-nav span { display: block; font-size: 20px; line-height: 1.2; }
+        [hidden] { display: none !important; }
     </style>
 </head>
 <body>
@@ -186,7 +198,7 @@
             Presets populate selected fields without changing other inputs.
         -->
         <!-- Named configurations are stored only in this browser. -->
-        <section>
+        <section id="settingsPanel" hidden>
             <h2>Saved configurations</h2>
             <label>Configuration name
                 <input id="profileName" type="text" maxlength="80" placeholder="My configuration">
@@ -201,7 +213,7 @@
             <small>Same name replaces an existing configuration. Saved locally, not synced.</small>
         </section>
 
-        <section>
+        <section id="calculatePanel">
             <h2>Image and link configuration</h2>
             <label>Camera / image-format preset
                 <select id="cameraPreset"></select>
@@ -295,7 +307,7 @@
             The explanatory note records the calculation assumptions.
         -->
         <!-- Calculated results -->
-        <section aria-live="polite">
+        <section id="resultsPanel" aria-live="polite">
             <h2>Clip and continuous bandwidth</h2>
             <div id="results" class="grid"></div>
             <p id="status"></p>
@@ -303,14 +315,14 @@
         </section>
 
         <!-- Storage excludes transport overhead; the duration is independent of clip length. -->
-        <section aria-live="polite">
+        <section id="storagePanel" aria-live="polite" hidden>
             <h2>Continuous recording storage</h2>
             <div id="storageResults" class="grid"></div>
             <small>Decimal GB/TB, excluding transport overhead and filesystem metadata.</small>
         </section>
 
         <!-- The chart sweeps one variable with the remaining inputs held constant. -->
-        <section>
+        <section id="analysisPanel" hidden>
             <h2>Sensitivity analysis</h2>
             <div class="grid">
                 <label>Vary input
@@ -336,8 +348,24 @@
             <small>* Current setting. All other inputs are held constant. Bars share a zero baseline.</small>
         </section>
 
+        <section id="comparePanel" hidden>
+            <h2>Compare configurations</h2>
+            <label>Saved comparison configuration
+                <select id="compareProfile"></select>
+            </label>
+            <div id="compareResults" class="grid" aria-live="polite"></div>
+            <small>Compare the current configuration with one saved configuration. Values are absolute, not percentage changes.</small>
+        </section>
         <small>All calculations run locally. No account or data collection. Background: <a href="https://npgallery.nps.gov/AssetDetail/8626ef17-8163-4b4e-a742-d7439506f6d6">P. Gaines / NPS (public domain)</a>.</small>
     </main>
+
+    <nav class="bottom-nav" aria-label="Application navigation">
+        <button id="navCalculate" type="button" aria-current="page"><span aria-hidden="true">▦</span>Calculate</button>
+        <button id="navStorage" type="button"><span aria-hidden="true">▤</span>Storage</button>
+        <button id="navAnalysis" type="button"><span aria-hidden="true">▥</span>Analysis</button>
+        <button id="navCompare" type="button"><span aria-hidden="true">⇄</span>Compare</button>
+        <button id="navSettings" type="button"><span aria-hidden="true">⚙</span>Settings</button>
+    </nav>
 
     <!-- Native ES modules keep the view separate from tested engineering logic. -->
     <script type="module" src="ui.mjs"></script>
