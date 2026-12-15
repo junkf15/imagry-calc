@@ -80,15 +80,15 @@ Open [index.html](index.html). The input form is formatted into readable section
 
 | Input | Find in index.html | Current attribute |
 |---|---|---|
-| Width | [`id="w"`](index.html#L188) | `value="1024"` |
-| Height | [`id="h"`](index.html#L194) | `value="1024"` |
-| Stored bits/pixel | [`<select id="b">`](index.html#L202) | `<option selected>16</option>` |
-| Frame rate | [`id="fps"`](index.html#L216) | `value="5"` |
-| Capture duration | [`id="d"`](index.html#L222) | `value="10"` |
-| Compression ratio | [`id="c"`](index.html#L228) | `value="3"` |
-| Transfer deadline | [`id="t"`](index.html#L234) | `value="10"` |
-| Link capacity | [`id="l"`](index.html#L240) | `value="10"` |
-| Extra link overhead | [`id="o"`](index.html#L246) | `value="15"` |
+| Width | [`id="w"`](index.html#L189) | `value="1024"` |
+| Height | [`id="h"`](index.html#L195) | `value="1024"` |
+| Stored bits/pixel | [`<select id="b">`](index.html#L203) | `<option selected>16</option>` |
+| Frame rate | [`id="fps"`](index.html#L217) | `value="5"` |
+| Capture duration | [`id="d"`](index.html#L223) | `value="10"` |
+| Compression ratio | [`id="c"`](index.html#L229) | `value="3"` |
+| Transfer deadline | [`id="t"`](index.html#L235) | `value="10"` |
+| Link capacity | [`id="l"`](index.html#L241) | `value="10"` |
+| Extra link overhead | [`id="o"`](index.html#L247) | `value="15"` |
 
 For example, to change compression to 2:1 and overhead to 20%, change these two elements:
 
