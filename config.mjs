@@ -1,3 +1,6 @@
+// Semantic release version, used by the UI and release workflow.
+export const VERSION = '1.2.0';
+
 /**
  * Single source of truth for factory defaults and illustrative presets.
  * Units: pixels, stored bits/pixel, Hz, seconds, Mbps, percent, hours.
