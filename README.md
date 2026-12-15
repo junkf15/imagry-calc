@@ -80,15 +80,15 @@ Open [index.html](index.html). The input form is formatted into readable section
 
 | Input | Find in index.html | Current attribute |
 |---|---|---|
-| Width | [`id="w"`](index.html#L142) | `value="1024"` |
-| Height | [`id="h"`](index.html#L148) | `value="1024"` |
-| Stored bits/pixel | [`<select id="b">`](index.html#L156) | `<option selected>16</option>` |
-| Frame rate | [`id="fps"`](index.html#L170) | `value="5"` |
-| Capture duration | [`id="d"`](index.html#L176) | `value="10"` |
-| Compression ratio | [`id="c"`](index.html#L182) | `value="3"` |
-| Transfer deadline | [`id="t"`](index.html#L188) | `value="10"` |
-| Link capacity | [`id="l"`](index.html#L194) | `value="10"` |
-| Extra link overhead | [`id="o"`](index.html#L200) | `value="15"` |
+| Width | [`id="w"`](index.html#L188) | `value="1024"` |
+| Height | [`id="h"`](index.html#L194) | `value="1024"` |
+| Stored bits/pixel | [`<select id="b">`](index.html#L202) | `<option selected>16</option>` |
+| Frame rate | [`id="fps"`](index.html#L216) | `value="5"` |
+| Capture duration | [`id="d"`](index.html#L222) | `value="10"` |
+| Compression ratio | [`id="c"`](index.html#L228) | `value="3"` |
+| Transfer deadline | [`id="t"`](index.html#L234) | `value="10"` |
+| Link capacity | [`id="l"`](index.html#L240) | `value="10"` |
+| Extra link overhead | [`id="o"`](index.html#L246) | `value="15"` |
 
 For example, to change compression to 2:1 and overhead to 20%, change these two elements:
 
@@ -103,8 +103,8 @@ For a permanent change:
 
 1. Create a branch and edit index.html using GitHub's file editor or a local editor.
 2. Update the default table and expected outputs in this README.
-3. Once the CI/CD changes in PR #2 are merged, update the default assertions in `tests/calculator.test.mjs` (including baseline expected numbers and affected regression cases) and the matching GREP assertions in `tests/source-checks.sh`.
-4. Increment the cache version in [sw.js](sw.js), currently `imagery-calc-v3`, so installed applications refresh cached assets.
+3. Update the default assertions in `tests/calculator.test.mjs` (including baseline expected numbers and affected regression cases) and the matching GREP assertions in `tests/source-checks.sh`.
+4. Increment the cache version in [sw.js](sw.js), currently `imagery-calc-v4`, so installed applications refresh cached assets.
 5. Commit, open a pull request, run and review available checks, then merge to main. Check GitHub Pages deployment and reload the live app online.
 6. Verify the new startup values, Reset defaults, output calculations and offline behavior.
 
@@ -126,11 +126,16 @@ Clone the repository and run a local static server (Python 3 shown):
 ```sh
 git clone https://github.com/junkf15/imagry-calc.git
 cd imagry-calc
+bash scripts/fetch-background.sh
 python3 -m http.server 8000
 ```
 
 Open http://localhost:8000/ in a browser. A local server is preferable to opening index.html via a file URL because service workers require a secure context (HTTPS or localhost).
 
-GitHub Pages is the production host. The initial configuration deploys from main at the repository root. The proposed [CI/CD pipeline in PR #2](https://github.com/junkf15/imagry-calc/pull/2) introduces Node.js regression tests, GREP checks, Gitleaks scanning and a test-gated Pages deployment. Once merged, set Settings > Pages > Source to GitHub Actions to activate the gated deployment and follow `docs/CI-CD.md` for test instructions. Until then, do not assume that branch-based publication is test-gated.
+GitHub Pages is the production host. The CI/CD pipeline is merged; set Settings > Pages > Source to GitHub Actions to activate test-gated deployment. The workflow fetches and validates the background before testing and packaging. See `docs/CI-CD.md` for test instructions. Branch-based publication is not test-gated and does not generate the background asset.
 
 No backend, API key or external runtime library is required. Inputs are processed locally. The repository and hosted source are public; do not commit credentials or proprietary information.
+
+## Background photography
+
+Milky Way over Rocky Mountain National Park — P. Gaines / National Park Service. [Source and public-domain rights](https://npgallery.nps.gov/AssetDetail/8626ef17-8163-4b4e-a742-d7439506f6d6). Original 1280 × 1600 JPEG. The build fetches it from NPS using `scripts/fetch-background.sh` and hosts it with the app for offline caching. The browser uses a dark overlay and translucent cards; a solid dark background remains if the image cannot load. No external image request is made by the deployed browser app.
