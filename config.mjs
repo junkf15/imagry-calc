@@ -1,5 +1,5 @@
 // Semantic release version, used by the UI and release workflow.
-export const VERSION = '1.2.0';
+export const VERSION = '1.3.0';
 
 /**
  * Single source of truth for factory defaults and illustrative presets.

@@ -2,6 +2,7 @@ import {VERSION, DEFAULTS, BUFFER_DEFAULTS, CAMERA_PRESETS, COMPRESSION_PRESETS}
 import {calculate, valid, sensitivity} from './calculator.mjs';
 import {loadProfiles, saveProfile, persistProfiles} from './profiles.mjs';
 import {bufferModel} from './buffer.mjs';
+import {INPUT_HELP, OUTPUT_HELP, createHelp} from './help.mjs';
 import {exportConfig, importConfig, mergeProfiles, resultsCSV, resultsText} from './exchange.mjs';
 
 // The HTML form is the view; config.mjs supplies its initial and reset values.
@@ -9,6 +10,9 @@ import {exportConfig, importConfig, mergeProfiles, resultsCSV, resultsText} from
 const el = id => document.getElementById(id);
 const form = el('f');
 const keys = Object.keys(DEFAULTS);
+const help = createHelp(document);
+for (const [key, entry] of Object.entries(INPUT_HELP)) help.bind(el('help-' + key), key, entry.title);
+for (const key of ['status', 'bufferStatus', 'chart']) help.bind(el('help-' + key), key, OUTPUT_HELP[key].title);
 const fmt = n => n.toLocaleString(undefined, {maximumFractionDigits: 2});
 const metrics = {
     required: 'Required clip bandwidth (Mbps)',
@@ -67,13 +71,16 @@ function commitProfiles(next) {
 }
 function resultGrid(container, rows) {
     container.replaceChildren();
-    for (const [label, number, suffix] of rows) {
+    for (const [label, number, suffix, key] of rows) {
         const cell = document.createElement('div');
         const title = document.createElement('small');
         const value = document.createElement('output');
         title.textContent = label;
         value.textContent = fmt(number) + suffix;
-        cell.append(title, value);
+        const heading = document.createElement('div');
+        heading.className = 'output-label';
+        heading.append(title, help.button(key, label));
+        cell.append(heading, value);
         container.append(cell);
     }
 }
@@ -107,7 +114,10 @@ function renderChart(p) {
         track.append(bar);
         const value = document.createElement('span');
         value.textContent = fmt(y);
-        row.append(label, track, value);
+        const group = document.createElement('div');
+        group.className = 'chart-value';
+        group.append(value, help.button(metric, metrics[metric] + ' at ' + fmt(x), INPUT_HELP[axis].title + ' = ' + fmt(x) + '. Other inputs remain fixed.'));
+        row.append(label, track, group);
         chart.append(row);
     }
 }
@@ -127,6 +137,8 @@ function renderCompare(p) {
             const left = document.createElement('div'), right = document.createElement('div');
             left.textContent = 'Current ' + title + ': ' + fmt(a[key]) + unit;
             right.textContent = 'Saved ' + title + ': ' + fmt(b[key]) + unit;
+            left.append(help.button(key, 'Current ' + title));
+            right.append(help.button(key, 'Saved ' + title));
             container.append(left, right);
         }
     } catch { container.textContent = 'Comparison exceeds numeric limits.'; }
@@ -144,10 +156,10 @@ function renderBuffer(p) {
         const settings = readBuffer();
         const b = bufferModel(p, settings);
         resultGrid(el('bufferResults'), [
-            ['Peak buffer', b.peak, ' GB'], ['End buffer', b.end, ' GB'],
-            ['Post-recording drain', b.drain / 3600, ' h'],
-            ['Payload generation', b.arrival * 8000, ' Mbps'],
-            ['Effective link', b.service * 8000, ' Mbps']
+            ['Peak buffer', b.peak, ' GB', 'peak'], ['End buffer', b.end, ' GB', 'end'],
+            ['Post-recording drain', b.drain / 3600, ' h', 'drain'],
+            ['Payload generation', b.arrival * 8000, ' Mbps', 'arrival'],
+            ['Effective link', b.service * 8000, ' Mbps', 'service']
         ]);
         el('bufferStatus').textContent = b.overflow ? 'Buffer capacity exceeded.' : 'Buffer capacity sufficient.';
     } catch (error) {
@@ -166,6 +178,7 @@ function download(name, text, type) {
     window.setTimeout(()=>URL.revokeObjectURL(url), 1000);
 }
 function render() {
+    help.close();
     const p = readInputs();
     syncPresets(p);
     renderCompare(p);
@@ -180,22 +193,22 @@ function render() {
     try {
         const a = calculate(p);
         resultGrid(el('results'), [
-            ['Total frames', a.frames, ''],
-            ['Frames per camera', a.framesPerCamera, ''],
-            ['Raw generation', a.raw, ' Mbps'],
-            ['Raw clip volume', a.mb, ' MB'],
-            ['Compressed clip', a.compressed, ' MB'],
-            ['Transfer volume', a.wire, ' MB'],
-            ['Required link', a.required, ' Mbps'],
-            ['Transfer time', a.seconds, ' s'],
-            ['Continuous link rate', a.streamMbps, ' Mbps']
+            ['Total frames', a.frames, '', 'frames'],
+            ['Frames per camera', a.framesPerCamera, '', 'framesPerCamera'],
+            ['Raw generation', a.raw, ' Mbps', 'raw'],
+            ['Raw clip volume', a.mb, ' MB', 'mb'],
+            ['Compressed clip', a.compressed, ' MB', 'compressed'],
+            ['Transfer volume', a.wire, ' MB', 'wire'],
+            ['Required link', a.required, ' Mbps', 'required'],
+            ['Transfer time', a.seconds, ' s', 'seconds'],
+            ['Continuous link rate', a.streamMbps, ' Mbps', 'streamMbps']
         ]);
         el('status').textContent = (a.required <= p.l ? 'Clip fits within deadline.' : 'Clip exceeds deadline.') +
             (a.streamMbps <= p.l ? ' Continuous stream fits link.' : ' Continuous stream exceeds link.');
         resultGrid(el('storageResults'), [
-            ['Uncompressed', a.storageRawGB, ' GB'],
-            ['Compressed', a.storageGB, ' GB'],
-            ['Compressed', a.storageGB / 1000, ' TB']
+            ['Uncompressed', a.storageRawGB, ' GB', 'storageRawGB'],
+            ['Compressed', a.storageGB, ' GB', 'storageGB'],
+            ['Compressed', a.storageGB / 1000, ' TB', 'storageTB']
         ]);
         renderChart(p);
     } catch (error) {
@@ -272,6 +285,7 @@ const tabs = {
     Settings: ['settingsPanel']
 };
 function navigate(name) {
+    help.close();
     for (const [tab, panels] of Object.entries(tabs)) {
         for (const panel of panels) el(panel).hidden = tab !== name;
         el('nav' + tab).setAttribute('aria-current', tab === name ? 'page' : 'false');

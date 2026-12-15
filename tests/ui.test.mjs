@@ -1,7 +1,8 @@
 import {test} from 'node:test';
 import assert from 'node:assert/strict';
 import {readFileSync} from 'node:fs';
-import {DEFAULTS} from '../config.mjs';
+import {DEFAULTS, BUFFER_DEFAULTS} from '../config.mjs';
+import {INPUT_HELP, OUTPUT_HELP} from '../help.mjs';
 
 // Minimal DOM test double exercises actual UI module without browser dependencies.
 // Real Safari layout and offline installation still require device testing.
@@ -14,7 +15,8 @@ class Element {
     append(...children) {this.children.push(...children);}
     replaceChildren(...children) {this.children=children;this.textContent='';}
     addEventListener(event,fn) {this.events[event]=fn;}
-    setAttribute() {}
+    setAttribute(key,value) { (this.attributes ??= {})[key]=value; }
+    focus() { this.events.focus?.(); }
     checkValidity() {return true;}
     fire(event) {return this.events[event]({target:this,preventDefault(){}});}
     click() {}
@@ -24,8 +26,9 @@ const html=readFileSync('index.html','utf8');
 const nodes=Object.fromEntries([...html.matchAll(/\sid="([^"]+)"/g)].map(m=>[m[1],new Element()]));
 nodes.chartAxis.value='c'; nodes.chartMetric.value='required';
 const map=new Map();
+const documentEvents={};
 Object.defineProperty(globalThis,'document',{configurable:true,value:{
-    getElementById:id=>nodes[id],createElement:()=>new Element(),body:new Element()
+    getElementById:id=>nodes[id],createElement:()=>new Element(),body:new Element(),addEventListener:(k,v)=>{documentEvents[k]=v;}
 }});
 Object.defineProperty(globalThis,'window',{configurable:true,value:{
     localStorage:{getItem:k=>map.get(k),setItem:(k,v)=>map.set(k,v)},setTimeout:fn=>fn()
@@ -86,4 +89,41 @@ test('export, share and import UI handlers',async()=>{
     nodes.importConfig.files=[{size:10,text:async()=>'{'}];
     await nodes.importConfig.fire('change'); assert.match(nodes.exchangeStatus.textContent,/failed/);
     nodes.f.fire('reset');
+});
+
+test('every input has contextual examples and every calculation has an equation',()=>{
+    for (const id of [...Object.keys(DEFAULTS), ...Object.keys(BUFFER_DEFAULTS), 'cameraPreset','compressionPreset','profileName','savedProfile','importConfig','chartAxis','chartMetric','compareProfile']) {
+        assert.ok(INPUT_HELP[id].description);
+        assert.ok(INPUT_HELP[id].examples);
+        assert.equal(nodes['help-'+id].attributes['data-help-key'],id);
+    }
+    for (const item of Object.values(OUTPUT_HELP)) {
+        assert.ok(item.equation);
+        assert.ok(item.symbols);
+    }
+});
+test('help mouse hover, tap, keyboard and close behavior',()=>{
+    const width=nodes['help-w'];
+    width.events.pointerenter({pointerType:'mouse'});
+    assert.equal(nodes.helpPanel.hidden,false);
+    assert.match(nodes.helpTitle.textContent,/width/i);
+    assert.ok(nodes.helpBody.children.some(p=>p.textContent.includes('Common examples')));
+    documentEvents.keydown({key:'Escape'});
+    assert.equal(nodes.helpPanel.hidden,true);
+    assert.equal(width.attributes['aria-expanded'],'false');
+    width.events.pointerenter({pointerType:'touch'});
+    assert.equal(nodes.helpPanel.hidden,true);
+    width.fire('click');
+    assert.equal(nodes.helpPanel.hidden,false);
+    nodes.closeHelp.fire('click');
+    assert.equal(nodes.helpPanel.hidden,true);
+    width.focus();
+    assert.equal(nodes.helpPanel.hidden,false);
+    documentEvents.click({target:{}});
+    assert.equal(nodes.helpPanel.hidden,true);
+    nodes['help-status'].fire('click');
+    assert.ok(nodes.helpBody.children.some(p=>p.textContent.includes('Required Mbps')));
+    nodes.navStorage.fire('click');
+    assert.equal(nodes.helpPanel.hidden,true);
+    nodes.navCalculate.fire('click');
 });

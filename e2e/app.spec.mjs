@@ -89,3 +89,59 @@ test('buffer, comparison and portable config', async ({page}) => {
     await page.locator('#exportConfig').click();
     expect((await configDownload).suggestedFilename()).toBe('imagery-configurations.json');
 });
+
+test('input and result information is accessible on every screen', async ({page},testInfo) => {
+    await page.goto('/');
+    const mobile = testInfo.project.name === 'mobile-webkit';
+    const open = async button => {
+        await button.scrollIntoViewIfNeeded();
+        if (mobile) await button.tap(); else await button.hover();
+        await expect(page.locator('#helpPanel')).toBeVisible();
+    };
+    const close = async () => {
+        await page.locator('#closeHelp').click();
+        await expect(page.locator('#helpPanel')).toBeHidden();
+    };
+    for (const id of ['w','h','b','fps','d','c','t','l','o','cameras','hours','cameraPreset','compressionPreset']) {
+        const button=page.locator('#help-'+id);
+        await open(button);
+        await expect(page.locator('#helpBody')).toContainText('Common examples');
+        await close();
+    }
+    await open(page.locator('#results [data-help-key="required"]'));
+    await expect(page.locator('#helpBody')).toContainText('Wire MB × 8 ÷ t');
+    await close();
+    await page.locator('#navStorage').click();
+    await open(page.locator('#help-outage'));
+    await expect(page.locator('#helpBody')).toContainText('60 s');
+    await close();
+    await open(page.locator('#bufferResults [data-help-key="peak"]'));
+    await expect(page.locator('#helpBody')).toContainText('Qpeak = max');
+    await close();
+    await page.locator('#navAnalysis').click();
+    await open(page.locator('#help-chartMetric'));
+    await expect(page.locator('#helpBody')).toContainText('Dependent variable');
+    await close();
+    await open(page.locator('#chart [data-help-key="required"]').first());
+    await expect(page.locator('#helpBody')).toContainText('Other inputs remain fixed');
+    await close();
+    await page.locator('#navSettings').click();
+    await open(page.locator('#help-importConfig'));
+    await expect(page.locator('#helpBody')).toContainText('JSON');
+    await close();
+    await page.locator('#profileName').fill('Help test');
+    await page.locator('#saveProfile').click();
+    await page.locator('#navCompare').click();
+    await page.locator('#compareProfile').selectOption('Help test');
+    await open(page.locator('#compareResults [data-help-key="required"]').last());
+    await expect(page.locator('#helpBody')).toContainText('Required Mbps');
+    await close();
+    await page.locator('#navCalculate').click();
+    if (!mobile) {
+        await page.locator('#help-w').focus();
+        await expect(page.locator('#helpPanel')).toBeVisible();
+        await page.keyboard.press('Escape');
+        await expect(page.locator('#helpPanel')).toBeHidden();
+    }
+    expect(await page.evaluate(()=>document.documentElement.scrollWidth <= window.innerWidth+1)).toBe(true);
+});

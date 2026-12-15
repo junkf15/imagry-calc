@@ -114,6 +114,12 @@ Storage includes an initially empty compressed-payload buffer with a single init
 
 See [changelog](CHANGELOG.md), [release/rollback guide](docs/RELEASE.md) and [CI/CD guide](docs/CI-CD.md). The app displays the semantic version from config.mjs.
 
+## Contextual input and equation reference (v1.3.0)
+
+Every input has a circled information icon, including selectors, buffer settings and configuration import. Hover with a mouse, tap on a touchscreen, or focus the icon with a keyboard. The shared help panel provides definitions, units and illustrative common values. Output icons explain the corresponding production equation, symbols, units and assumptions; the chart points and comparison results use the same equation reference. Close the panel with Close, Escape, or an outside click. No Internet connection is needed once the app is cached.
+
+The reference catalog lives in [help.mjs](help.mjs). Keep its equations synchronized with [calculator.mjs](calculator.mjs) and [buffer.mjs](buffer.mjs). Examples are planning illustrations rather than measured specifications.
+
 ## Repository structure
 
 | File | Purpose |
@@ -124,6 +130,7 @@ See [changelog](CHANGELOG.md), [release/rollback guide](docs/RELEASE.md) and [CI
 | [profiles.mjs](profiles.mjs) | Saved configuration storage |
 | [ui.mjs](ui.mjs) | UI, event handling and chart rendering |
 | [buffer.mjs](buffer.mjs) | Buffer model |
+| [help.mjs](help.mjs) | Contextual input and output equation reference |
 | [exchange.mjs](exchange.mjs) | Configuration JSON and results export |
 | [playwright.config.mjs](playwright.config.mjs) | Real-browser test configuration |
 | [eslint.config.mjs](eslint.config.mjs) | JavaScript static analysis rules |

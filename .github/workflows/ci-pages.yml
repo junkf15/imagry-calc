@@ -50,7 +50,7 @@ jobs:
       - run: |
           bash scripts/fetch-background.sh
           mkdir site
-          cp index.html config.mjs calculator.mjs profiles.mjs ui.mjs buffer.mjs exchange.mjs sw.js manifest.webmanifest iris-icon.jpg milky-way.jpg .nojekyll site/
+          cp index.html config.mjs calculator.mjs profiles.mjs ui.mjs buffer.mjs exchange.mjs help.mjs sw.js manifest.webmanifest iris-icon.jpg milky-way.jpg .nojekyll site/
       - uses: actions/upload-pages-artifact@v3
         with:
           path: site
