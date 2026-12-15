@@ -6,7 +6,7 @@ from urllib.request import urlopen
 from urllib.parse import urljoin
 
 base = os.environ["PAGE_URL"].rstrip("/") + "/"
-files = ["index.html", "config.mjs", "calculator.mjs", "profiles.mjs", "ui.mjs", "sw.js", "manifest.webmanifest"]
+files = ["index.html", "config.mjs", "calculator.mjs", "profiles.mjs", "ui.mjs", "buffer.mjs", "exchange.mjs", "sw.js", "manifest.webmanifest"]
 for attempt in range(8):
     try:
         for name in files:
