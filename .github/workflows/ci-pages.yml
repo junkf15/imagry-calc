@@ -10,7 +10,7 @@ permissions:
 jobs:
   test:
     runs-on: ubuntu-latest
-    timeout-minutes: 5
+    timeout-minutes: 10
     steps:
       - uses: actions/checkout@v4
         with:
@@ -20,8 +20,10 @@ jobs:
         with:
           node-version: '22'
       - run: bash scripts/fetch-background.sh
+      - name: ESLint
+        run: npm exec --yes --package=eslint@9.39.1 -- eslint --max-warnings 0 .
       - run: bash tests/source-checks.sh
-      - run: node --test tests/calculator.test.mjs
+      - run: node --test tests/*.test.mjs
       - name: Secret scan
         run: docker run --rm -v "$PWD:/repo:ro" zricethezav/gitleaks:v8.24.3 git /repo --redact --no-banner
   package:
@@ -35,7 +37,7 @@ jobs:
       - run: |
           bash scripts/fetch-background.sh
           mkdir site
-          cp index.html sw.js manifest.webmanifest iris-icon.jpg milky-way.jpg .nojekyll site/
+          cp index.html config.mjs calculator.mjs profiles.mjs ui.mjs sw.js manifest.webmanifest iris-icon.jpg milky-way.jpg .nojekyll site/
       - uses: actions/upload-pages-artifact@v3
         with:
           path: site

@@ -31,7 +31,7 @@ When a new release is deployed, open the app online and reload it; close and reo
 
 ## Default input values
 
-All nine inputs can be changed interactively. **Reset defaults** restores the HTML defaults below; changing a value in the app does not alter the source code or permanently save a new default.
+All eleven inputs can be changed interactively. **Reset defaults** restores the configuration in [config.mjs](config.mjs). Named configurations can be saved separately on the device.
 
 | Input | Default | Meaning |
 |---|---:|---|
@@ -44,8 +44,10 @@ All nine inputs can be changed interactively. **Reset defaults** restores the HT
 | Transfer deadline | 10 s | Allowed time to transmit the completed sequence |
 | Link capacity | 10 Mbps | Available sustained link capacity allocated to this stream |
 | Extra link overhead | 15% | Additional transmitted bytes relative to compressed payload |
+| Identical cameras | 1 | Number of simultaneous identical streams sharing one link |
+| Continuous recording | 8 h | Independent duration used to calculate storage |
 
-Pixel dimensions must be positive integers; frame rate, capture duration, transfer deadline and link capacity must be positive. Compression must be at least 1:1; overhead cannot be negative. The UI specifies a minimum of 0.01 for positive fractional inputs. Supported stored bit depths are 8, 10, 12, 14, 16, 24 and 32.
+Pixel dimensions and camera count must be positive integers; frame rate, capture duration, transfer deadline and link capacity must be positive. Compression must be at least 1:1; overhead cannot be negative. The UI specifies a minimum of 0.01 for positive fractional inputs. Supported stored bit depths are 8, 10, 12, 14, 16, 24 and 32.
 
 ## Understanding results
 
@@ -58,61 +60,62 @@ Pixel dimensions must be positive integers; frame rate, capture duration, transf
 | Transfer volume including overhead | 40.20 MB |
 | Required link | 32.16 Mbps |
 | Transfer time | 32.16 s |
-| Deadline status | Transfer exceeds deadline |
+| Continuous link rate | 32.16 Mbps |
+| Uncompressed recording storage (8 h) | 301.99 GB |
+| Compressed recording storage (8 h) | 100.66 GB |
+| Deadline status | Clip exceeds deadline |
 
-The calculator uses decimal units (1 MB = 1,000,000 bytes; 1 Mbps = 1,000,000 bits/s). Frame count is rounded up. With W and H in pixels, B in stored bits per pixel, F in Hz, D and T in seconds, C as compression ratio, O as overhead percent, and L in Mbps:
+The calculator uses decimal units (1 MB = 1,000,000 bytes; 1 Mbps = 1,000,000 bits/s). Frame count is rounded up. With W and H in pixels, B in stored bits per pixel, F in Hz, D and T in seconds, C as compression ratio, O as overhead percent, L in Mbps, N as identical camera count, and hours as recording duration:
 
 ```text
-frames           = ceil(F * D)
-raw Mbps         = W * H * B * F / 1,000,000
+frames           = N * ceil(F * D)
+raw Mbps         = W * H * B * F * N / 1,000,000
 raw MB           = W * H * B * frames / 8,000,000
 compressed MB    = raw MB / C
 transfer MB      = compressed MB * (1 + O / 100)
 required Mbps    = transfer MB * 8 / T
 transfer seconds = transfer MB * 8 / L
+continuous Mbps  = raw Mbps / C * (1 + O / 100)
+raw storage GB   = W * H * B * N * ceil(F * 3600 * hours) / 8,000,000,000
+compressed GB    = raw storage GB / C
 ```
 
 The transfer-time estimate assumes constant available throughput and no overlap between acquisition and the modeled transfer interval. It does not model latency, congestion, packet loss, variable compression, or other traffic. Select 16 bits for 12-bit samples stored in 16-bit containers; select 12 bits only for tightly packed 12-bit samples. Compression and overhead are assumptions, not measured properties. Avoid counting protocol overhead twice if the specified capacity already reflects application-layer throughput.
 
+## Using the new engineering tools
+
+- **Saved configurations:** enter a name, select Save / replace, and later choose it from the list and select Load. Saving with the same name replaces that configuration. Delete removes the selected saved configuration. Data is stored using browser localStorage; it is not synchronized or sent to a server. Clearing site data removes it. Reset does not delete profiles.
+- **Camera / image-format presets:** select a generic image format to populate width, height and stored bits per pixel. Frame rate and other settings remain unchanged. These are not manufacturer-certified camera modes.
+- **Compression presets:** choose an illustrative ratio from 1:1 to 100:1 or enter a custom value. Presets are estimates, not assurances of codec performance or scientific pixel fidelity.
+- **Multiple cameras:** specify the number of identical, simultaneous camera streams sharing one link. All data volumes and rates are aggregate; total frames and per-camera frames are both displayed. Mixed camera settings are not modeled.
+- **Recording storage:** enter hours independently of clip duration. Raw and compressed storage are reported in decimal GB/TB, excluding communications overhead and filesystem overhead.
+- **Sensitivity chart:** choose one varied input and one output. Bars start at zero with a shared scale, current input is marked with an asterisk, and numeric values are displayed. Other settings remain fixed. Flat curves are expected when the selected input does not influence the selected metric.
+
 ## Change permanent defaults in the source code
 
-Open [index.html](index.html). The input form is formatted into readable sections. Search for the element IDs below or use the linked line references; line numbers may change in later releases. Edit the `value` attribute on the matching input; for stored bit depth move the `selected` attribute to the desired existing option.
+Edit the DEFAULTS object in [config.mjs](config.mjs). It is the single source of truth for factory values and the reset button. The same file contains CAMERA_PRESETS and COMPRESSION_PRESETS. No HTML value attributes need to be edited.
 
-| Input | Find in index.html | Current attribute |
-|---|---|---|
-| Width | [`id="w"`](index.html#L189) | `value="1024"` |
-| Height | [`id="h"`](index.html#L195) | `value="1024"` |
-| Stored bits/pixel | [`<select id="b">`](index.html#L203) | `<option selected>16</option>` |
-| Frame rate | [`id="fps"`](index.html#L217) | `value="5"` |
-| Capture duration | [`id="d"`](index.html#L223) | `value="10"` |
-| Compression ratio | [`id="c"`](index.html#L229) | `value="3"` |
-| Transfer deadline | [`id="t"`](index.html#L235) | `value="10"` |
-| Link capacity | [`id="l"`](index.html#L241) | `value="10"` |
-| Extra link overhead | [`id="o"`](index.html#L247) | `value="15"` |
-
-For example, to change compression to 2:1 and overhead to 20%, change these two elements:
-
-```html
-<input id="c" type="number" min="1" step="any" value="2">
-<input id="o" type="number" min="0" step="any" value="20">
+```js
+export const DEFAULTS = Object.freeze({
+    w: 1024, h: 1024, b: 16, fps: 5, d: 10, c: 3, t: 10,
+    l: 10, o: 15, cameras: 1, hours: 8
+});
 ```
 
-These examples are illustrative only; the deployed defaults remain 3:1 and 15%. Do not change the element IDs unless you also update the JavaScript references in `render()`. The calculation engine is `function calculate(p)` in index.html. The reset button uses the HTML form defaults automatically.
+Keys correspond to HTML control IDs. w/h = pixels; b = stored bits; fps = Hz; d/t = seconds; c = compression ratio; l = Mbps; o = percentage; cameras = integer count; hours = recording duration. The formulas and validation are in [calculator.mjs](calculator.mjs), UI and event handling in [ui.mjs](ui.mjs), and local profile logic in [profiles.mjs](profiles.mjs).
 
-For a permanent change:
-
-1. Create a branch and edit index.html using GitHub's file editor or a local editor.
-2. Update the default table and expected outputs in this README.
-3. Update the default assertions in `tests/calculator.test.mjs` (including baseline expected numbers and affected regression cases) and the matching GREP assertions in `tests/source-checks.sh`.
-4. Increment the cache version in [sw.js](sw.js), currently `imagery-calc-v5`, so installed applications refresh cached assets.
-5. Commit, open a pull request, run and review available checks, then merge to main. Check GitHub Pages deployment and reload the live app online.
-6. Verify the new startup values, Reset defaults, output calculations and offline behavior.
+For permanent changes, use a feature branch, update the defaults regression fixture and affected expected results in tests, update this README, bump the service-worker cache version, open a PR and require passing CI before merging.
 
 ## Repository structure
 
 | File | Purpose |
 |---|---|
-| [index.html](index.html) | HTML UI, CSS, default input values and JavaScript calculation engine |
+| [index.html](index.html) | HTML view and Milky Way CSS |
+| [config.mjs](config.mjs) | Defaults and presets |
+| [calculator.mjs](calculator.mjs) | Pure calculations, validation and chart data |
+| [profiles.mjs](profiles.mjs) | Saved configuration storage |
+| [ui.mjs](ui.mjs) | UI, event handling and chart rendering |
+| [eslint.config.mjs](eslint.config.mjs) | JavaScript static analysis rules |
 | [manifest.webmanifest](manifest.webmanifest) | PWA name, launch scope and icon metadata |
 | [sw.js](sw.js) | Offline caching and service worker version |
 | [iris-icon.jpg](iris-icon.jpg) | Application artwork |
