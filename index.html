@@ -1,21 +1,13 @@
 <!doctype html>
 <!--
     IMAGERY CALC | Developer guide
-
-    This single-page application contains three cooperating layers:
-      1. HTML defines the input form, initial defaults and result containers.
-      2. CSS controls presentation and mobile layout.
-      3. JavaScript reads the inputs, validates them, computes the estimates,
-         updates the display and registers the offline service worker.
-
-    There is no backend, build step or runtime library. Calculations are
-    performed locally in the browser. The separate manifest.webmanifest
-    describes installation metadata; sw.js manages offline caching.
-
-    For permanent default changes, edit the input value attributes or the
-    selected bit-depth option, not the mathematical formulas. Update README
-    and any applicable regression tests; bump the service worker cache
-    version when changing runtime assets. See README.md for release steps.
+    HTML defines the view and its accessible controls; CSS provides the
+    existing Milky Way theme. config.mjs is the sole source of defaults and
+    presets. calculator.mjs contains pure validation and engineering math.
+    profiles.mjs handles named, device-local configurations. ui.mjs binds
+    those modules to this view, updates results, and draws the chart.
+    No runtime libraries, backend or account are required. sw.js caches the
+    complete application for offline use. See README.md for customization.
 -->
 <html lang="en">
 <head>
@@ -162,6 +154,25 @@
             .grid { grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); }
             output { font-size: 20px; }
         }
+        /* New controls and chart retain the same translucent visual theme. */
+        h2 { font-size: 20px; margin: 0 0 12px; }
+        h3 { font-size: 16px; }
+        button { margin: 4px 4px 4px 0; cursor: pointer; }
+        button:disabled { opacity: .55; cursor: default; }
+        .grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+        .chart-row {
+            display: grid;
+            grid-template-columns: minmax(48px, 1fr) minmax(40px, 3fr) minmax(65px, 1.5fr);
+            align-items: center;
+            gap: 8px;
+            padding: 6px 0;
+            font-variant-numeric: tabular-nums;
+            overflow-wrap: anywhere;
+        }
+        .chart-row.current { font-weight: bold; color: #a5efff; }
+        .chart-track { height: 12px; background: rgba(6, 14, 29, .70); border-radius: 6px; }
+        .chart-bar { height: 100%; background: #79c9eb; border-radius: 6px; }
+        .chart-row.current .chart-bar { background: #ffdc89; }
     </style>
 </head>
 <body>
@@ -169,43 +180,60 @@
         <h1>Imagery Bandwidth Calculator</h1>
 
         <!--
-            MODULE 3: Configuration and input form
-            The HTML value attributes are the persistent source-code defaults.
-            The browser's native form reset restores these attributes.
-            Users may edit values for the current session without changing
-            the repository. No preference persistence is implemented.
-            The element IDs are the contract between HTML and render().
-            Preserve them unless updating JavaScript and tests together.
-            min/step attributes provide browser-level numeric constraints;
-            JavaScript applies additional validation before calculation.
+            MODULE 3: Input controls. IDs are the interface to config.mjs and
+            ui.mjs. All initial values and reset behavior come from config.mjs.
+            Presets populate selected fields without changing other inputs.
         -->
-        <!-- Default inputs: edit value attributes or the selected pixel-depth option. -->
+        <!-- Named configurations are stored only in this browser. -->
         <section>
+            <h2>Saved configurations</h2>
+            <label>Configuration name
+                <input id="profileName" type="text" maxlength="80" placeholder="My configuration">
+            </label>
+            <button id="saveProfile" type="button">Save / replace</button>
+            <label>Saved configuration
+                <select id="savedProfile"></select>
+            </label>
+            <button id="loadProfile" type="button">Load</button>
+            <button id="deleteProfile" type="button">Delete</button>
+            <p id="profileMessage" role="status"></p>
+            <small>Same name replaces an existing configuration. Saved locally, not synced.</small>
+        </section>
+
+        <section>
+            <h2>Image and link configuration</h2>
+            <label>Camera / image-format preset
+                <select id="cameraPreset"></select>
+            </label>
+            <label>Compression preset
+                <select id="compressionPreset"></select>
+            </label>
+            <small>Presets are illustrative, not measured codec performance or certified camera modes.</small>
             <form id="f">
                 <div class="grid">
                     <label>
                         Width (px)
                         <!-- Width: number of stored pixel columns per frame; positive integer. -->
-                        <input id="w" type="number" min="1" step="1" value="1024">
+                        <input id="w" type="number" min="1" step="1" required>
                     </label>
 
                     <label>
                         Height (px)
                         <!-- Height: number of stored pixel rows per frame; independent of width. -->
-                        <input id="h" type="number" min="1" step="1" value="1024">
+                        <input id="h" type="number" min="1" step="1" required>
                     </label>
 
                     <label>
                         Stored bits/pixel
                         <!-- Stored bits per pixel, not necessarily ADC resolution.
                              Use the container width for unpacked samples.
-                             Move the selected attribute to change the default. -->
+                             Set the default in config.mjs. -->
                         <select id="b">
                             <option>8</option>
                             <option>10</option>
                             <option>12</option>
                             <option>14</option>
-                            <option selected>16</option>
+                            <option>16</option>
                             <option>24</option>
                             <option>32</option>
                         </select>
@@ -214,41 +242,46 @@
                     <label>
                         Frame rate (Hz)
                         <!-- Acquisition cadence in frames/second, not the display refresh rate. -->
-                        <input id="fps" type="number" min="0.01" step="any" value="5">
+                        <input id="fps" type="number" min="0.01" step="any" required>
                     </label>
 
                     <label>
                         Capture duration (s)
                         <!-- Capture duration in seconds; multiplied by cadence to estimate frames. -->
-                        <input id="d" type="number" min="0.01" step="any" value="10">
+                        <input id="d" type="number" min="0.01" step="any" required>
                     </label>
 
                     <label>
                         Compression ratio (:1)
                         <!-- Compression factor: raw bytes divided by compressed bytes. 1 means none. -->
-                        <input id="c" type="number" min="1" step="any" value="3">
+                        <input id="c" type="number" min="1" step="any" required>
                     </label>
 
                     <label>
                         Transfer deadline (s)
                         <!-- Allowed transmission interval in seconds; independent of capture duration. -->
-                        <input id="t" type="number" min="0.01" step="any" value="10">
+                        <input id="t" type="number" min="0.01" step="any" required>
                     </label>
 
                     <label>
                         Link capacity (Mbps)
                         <!-- Sustained bandwidth available to this stream in decimal megabits/second. -->
-                        <input id="l" type="number" min="0.01" step="any" value="10">
+                        <input id="l" type="number" min="0.01" step="any" required>
                     </label>
 
                     <label>
                         Extra link overhead (%)
                         <!-- Additional bytes as a percentage of compressed payload; 15 means multiply by 1.15. -->
-                        <input id="o" type="number" min="0" step="any" value="15">
+                        <input id="o" type="number" min="0" step="any" required>
+                    </label>
+                    <label>Identical cameras
+                        <input id="cameras" type="number" min="1" step="1" required>
+                    </label>
+                    <label>Continuous recording (hours)
+                        <input id="hours" type="number" min="0.01" step="any" required>
                     </label>
                 </div>
-                <!-- Native form reset restores the initial HTML values.
-                     The reset event handler schedules a fresh calculation. -->
+                <!-- Reset is handled by ui.mjs using config.mjs. -->
                 <button type="reset">Reset defaults</button>
             </form>
         </section>
@@ -262,150 +295,50 @@
         -->
         <!-- Calculated results -->
         <section aria-live="polite">
+            <h2>Clip and continuous bandwidth</h2>
             <div id="results" class="grid"></div>
             <p id="status"></p>
-            <small>Decimal MB and Mbps. Frame count rounded up to a whole frame. Packed pixel data assumed; select 16 bits for 12-bit samples stored in 16-bit words. Compression is an assumed ratio, not a measured result. Overhead is additional bytes as a percentage of payload.</small>
+            <small>Decimal MB and Mbps. Frame count rounded up to a whole frame. Packed pixel data assumed; select 16 bits for 12-bit samples stored in 16-bit words. Compression is an assumed ratio, not a measured result. Overhead is additional bytes as a percentage of payload. All cameras use identical settings and share the specified link.</small>
+        </section>
+
+        <!-- Storage excludes transport overhead; the duration is independent of clip length. -->
+        <section aria-live="polite">
+            <h2>Continuous recording storage</h2>
+            <div id="storageResults" class="grid"></div>
+            <small>Decimal GB/TB, excluding transport overhead and filesystem metadata.</small>
+        </section>
+
+        <!-- The chart sweeps one variable with the remaining inputs held constant. -->
+        <section>
+            <h2>Sensitivity analysis</h2>
+            <div class="grid">
+                <label>Vary input
+                    <select id="chartAxis">
+                        <option value="c">Compression ratio</option>
+                        <option value="fps">Frame rate (Hz)</option>
+                        <option value="cameras">Camera count</option>
+                        <option value="w">Width (px)</option>
+                        <option value="hours">Recording hours</option>
+                    </select>
+                </label>
+                <label>Measure output
+                    <select id="chartMetric">
+                        <option value="required">Required clip bandwidth</option>
+                        <option value="streamMbps">Continuous link rate</option>
+                        <option value="seconds">Clip transfer time</option>
+                        <option value="storageGB">Recording storage</option>
+                    </select>
+                </label>
+            </div>
+            <h3 id="chartTitle"></h3>
+            <div id="chart" aria-label="Sensitivity chart with numeric values"></div>
+            <small>* Current setting. All other inputs are held constant. Bars share a zero baseline.</small>
         </section>
 
         <small>All calculations run locally. No account or data collection. Background: <a href="https://npgallery.nps.gov/AssetDetail/8626ef17-8163-4b4e-a742-d7439506f6d6">P. Gaines / NPS (public domain)</a>.</small>
     </main>
 
-    <script>
-    /*
-     * MODULE 5: Calculation engine (pure function)
-     *
-     * Input object contract:
-     *   w, h  : stored frame dimensions in pixels
-     *   b     : stored bits per pixel
-     *   fps   : frames per second
-     *   d     : acquisition duration in seconds
-     *   c     : raw/compressed size ratio (>= 1)
-     *   t     : transfer deadline in seconds
-     *   l     : sustained link capacity in Mbps
-     *   o     : additional overhead as a percent of compressed bytes
-     *
-     * The function assumes validated numeric inputs; render() validates
-     * them before calling it. It does not read or modify the DOM, perform
-     * encoding, access the network, or store user data. It is therefore
-     * suitable for direct unit testing.
-     *
-     * Units are decimal: 1 MB = 10^6 bytes, 1 Mbps = 10^6 bits/s.
-     * The factor 8 converts between bytes and bits.
-     */
-    // Calculate data volumes and transfer requirements in decimal units.
-    function calculate(p) {
-        const {w, h, b, fps, d, c, t, l, o} = p;
-        // Frame count is rounded upward to model an integral number of
-        // captured frames. Raw rate uses nominal cadence, while raw volume
-        // uses the rounded frame count. Compression reduces stored volume;
-        // overhead is applied afterward to the compressed payload.
-        const frames = Math.ceil(fps * d),
-            raw = w * h * b * fps / 1e6,
-            mb = w * h * b * frames / 8e6,
-            compressed = mb / c,
-            wire = compressed * (1 + o / 100);
-
-        // Return unrounded numerical results; formatting is handled by render().
-        // required = total transmitted megabits / allowed transfer interval.
-        // seconds  = total transmitted megabits / available link capacity.
-        // These estimates assume constant throughput and a buffered transfer;
-        // they do not model concurrent acquisition, latency or retransmission.
-        return {
-            frames, raw, mb, compressed, wire,
-            required: wire * 8 / t,
-            seconds: wire * 8 / l
-        };
-    }
-
-    /*
-     * MODULE 6: Browser integration and rendering
-     * Cache the form reference once. The script runs after the HTML form
-     * has been parsed because it appears at the end of the body.
-     */
-    const f = document.querySelector('#f');
-
-    // Read inputs, validate them, and display the results.
-    function render() {
-        // Map the nine HTML control IDs to the calculation input object.
-        // Browser input values are strings; Number() converts them to numbers.
-        // Keep this ID list in sync with the controls above.
-        const p = Object.fromEntries(
-            ['w', 'h', 'b', 'fps', 'd', 'c', 't', 'l', 'o']
-                .map(k => [k, Number(document.getElementById(k).value)])
-        );
-        const r = document.querySelector('#results'),
-            s = document.querySelector('#status');
-
-        // Reject browser constraint violations, nonfinite values and
-        // out-of-range inputs before dividing by compression, time or rate.
-        // Note that this checks converted numbers; Number('') is zero.
-        // A blank overhead field can therefore behave like zero overhead.
-        // The current UI does not explicitly require every field to be filled.
-        if (!f.checkValidity() ||
-            Object.values(p).some(v => !Number.isFinite(v)) ||
-            p.w < 1 || p.h < 1 || p.fps <= 0 ||
-            p.d <= 0 || p.t <= 0 || p.l <= 0 ||
-            p.c < 1 || p.o < 0) {
-            r.textContent = 'Enter valid positive values.';
-            s.textContent = '';
-            return;
-        }
-
-        // Compute results using the pure engine, then create display markup.
-        // Each tuple contains a fixed label, numeric result and unit suffix.
-        // toLocaleString displays at most two decimal places without rounding
-        // the underlying calculation. Only fixed strings and formatted
-        // numeric values are interpolated into this HTML.
-        const a = calculate(p);
-        r.innerHTML = [
-            ['Frames', a.frames, ''],
-            ['Raw generation', a.raw, ' Mbps'],
-            ['Raw volume', a.mb, ' MB'],
-            ['Compressed volume', a.compressed, ' MB'],
-            ['Transfer volume', a.wire, ' MB'],
-            ['Required link', a.required, ' Mbps'],
-            ['Transfer time', a.seconds, ' s']
-        ].map(([n, v, u]) =>
-            '<div><small>' + n + '</small><output>' +
-            v.toLocaleString(undefined, {maximumFractionDigits: 2}) +
-            u + '</output></div>'
-        ).join('');
-
-        // Compare full-precision required bandwidth with link capacity.
-        // Equality meets the deadline; a larger requirement exceeds it.
-        s.textContent = a.required <= p.l
-            ? 'Transfer fits within deadline.'
-            : 'Transfer exceeds deadline.';
-    }
-
-    /*
-     * MODULE 7: Application lifecycle
-     * Input events recalculate immediately. The reset event is delivered
-     * before the browser completes its default reset action, so defer the
-     * render to the next task. Prevent form submission/navigation because
-     * the calculator is local. The initial render populates the results
-     * as soon as the script executes.
-     */
-    // Recalculate on input changes and after resetting the form.
-    f.addEventListener('input', render);
-    f.addEventListener('reset', () => setTimeout(render, 0));
-    f.addEventListener('submit', e => e.preventDefault());
-    render();
-
-    /*
-     * MODULE 8: Offline support and PWA lifecycle
-     * Register sw.js relative to this page so the app works under the
-     * GitHub Pages repository path. Service workers require a supported
-     * browser and secure context (HTTPS or localhost). The worker owns
-     * asset caching, cache versioning and offline request handling.
-     * Registration failure is logged; online calculations still work.
-     * Installation and offline caching are distinct: a successful initial
-     * online load is needed before offline use can be verified.
-     */
-    // Register offline support when available.
-    if ('serviceWorker' in navigator) {
-        navigator.serviceWorker.register('./sw.js').catch(console.error);
-    }
-    </script>
+    <!-- Native ES modules keep the view separate from tested engineering logic. -->
+    <script type="module" src="ui.mjs"></script>
 </body>
 </html>
