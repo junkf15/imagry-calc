@@ -29,7 +29,7 @@ test('fast link without outage has zero buffer',()=>{
 });
 test('buffer rejects invalid and extreme values',()=>{
     for(const a of [{outage:-1,capacity:1},{outage:0,capacity:0},{outage:NaN,capacity:1}]) assert.throws(()=>bufferModel(p,a),RangeError);
-    assert.throws(()=>bufferModel({...p,l:.01},{outage:Number.MAX_VALUE,capacity:1}),RangeError);
+    assert.throws(()=>bufferModel({...p,hours:Number.MAX_VALUE},settings),RangeError);
 });
 test('configuration JSON roundtrip and merge',()=>{
     const profiles=[{name:'A',values:{...p,c:5}}];
