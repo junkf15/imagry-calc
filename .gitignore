@@ -6,3 +6,7 @@ node_modules/
 
 # Generated public-domain background asset
 /milky-way.jpg
+
+# Browser test artifacts
+playwright-report/
+test-results/
