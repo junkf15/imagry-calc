@@ -185,12 +185,52 @@
         .bottom-nav button[aria-current="page"] { color: #a5efff; background: #243b56; font-weight: bold; }
         .bottom-nav span { display: block; font-size: 20px; line-height: 1.2; }
         [hidden] { display: none !important; }
+        /* Contextual reference: separate buttons preserve input label semantics.
+           The icon is visually small but has a generous touch target. */
+        .help-field { min-width: 0; margin: 8px 0; }
+        .help-label, .output-label { display: flex; align-items: center; gap: 4px; }
+        .help-label { justify-content: space-between; }
+        .help-label label { margin: 0; min-width: 0; }
+        .output-label small { min-width: 0; overflow-wrap: anywhere; }
+        .info-button {
+            position: relative; flex: 0 0 32px; width: 32px; min-height: 36px;
+            padding: 0; margin: 0; background: transparent; border: 0;
+            color: #a5efff; font: bold 14px system-ui; isolation: isolate;
+        }
+        .info-button::before {
+            content: ""; position: absolute; z-index: -1; left: 50%; top: 50%;
+            width: 20px; height: 20px; transform: translate(-50%, -50%);
+            border: 1px solid #a5efff; border-radius: 50%; background: #12233d;
+        }
+        .info-button[aria-expanded="true"]::before { background: #315575; }
+        @media (pointer: coarse) {
+            .info-button { flex-basis: 44px; width: 44px; min-height: 44px; }
+        }
+        .help-panel {
+            position: fixed; z-index: 20; left: 50%; transform: translateX(-50%);
+            bottom: calc(68px + env(safe-area-inset-bottom, 0px));
+            width: min(560px, calc(100% - 24px)); box-sizing: border-box;
+            max-height: 42vh; overflow: auto; overscroll-behavior: contain;
+            padding: 14px; border: 1px solid #91a7c1; border-radius: 12px;
+            color: #f8fafc; background: #101d32; box-shadow: 0 8px 32px #0009;
+            text-shadow: none;
+        }
+        .help-panel.help-top { top: calc(12px + env(safe-area-inset-top, 0px)); bottom: auto; }
+        .help-panel header { display: flex; justify-content: space-between; align-items: center; gap: 8px; }
+        .help-panel h2 { margin: 0; color: #a5efff; }
+        .help-panel p { margin: 8px 0; font-size: 14px; line-height: 1.5; overflow-wrap: anywhere; }
+        .help-panel .help-equation { white-space: pre-wrap; color: #a5efff; background: #20334e; padding: 8px; border-radius: 6px; font-variant-numeric: tabular-nums; }
+        .chart-value { display: flex; align-items: center; justify-content: flex-end; min-width: 0; }
+        .chart-value span { min-width: 0; overflow-wrap: anywhere; }
+        .chart-value .info-button { flex-basis: 28px; width: 28px; }
+        @media (pointer: coarse) { .chart-value .info-button { flex-basis: 44px; width: 44px; } }
     </style>
 </head>
 <body>
     <main>
         <h1>Imagery Bandwidth Calculator</h1>
         <small id="appVersion" aria-label="Application version"></small>
+        <p><small>Hover over or tap an information (i) icon for definitions, examples and equations.</small></p>
 
         <!--
             MODULE 3: Input controls. IDs are the interface to config.mjs and
@@ -200,55 +240,84 @@
         <!-- Named configurations are stored only in this browser. -->
         <section id="settingsPanel" hidden>
             <h2>Saved configurations</h2>
-            <label>Configuration name
-                <input id="profileName" type="text" maxlength="80" placeholder="My configuration">
-            </label>
+            <div class="help-field">
+                    <div class="help-label">
+                        <label for="profileName">Configuration name</label>
+                        <button type="button" class="info-button" id="help-profileName" aria-label="Information: Configuration name">i</button>
+                    </div>
+                    <input id="profileName" type="text" maxlength="80" placeholder="My configuration">
+                </div>
             <button id="saveProfile" type="button">Save / replace</button>
-            <label>Saved configuration
-                <select id="savedProfile"></select>
-            </label>
+            <div class="help-field">
+                    <div class="help-label">
+                        <label for="savedProfile">Saved configuration</label>
+                        <button type="button" class="info-button" id="help-savedProfile" aria-label="Information: Saved configuration">i</button>
+                    </div>
+                    <select id="savedProfile"></select>
+                </div>
             <button id="loadProfile" type="button">Load</button>
             <button id="deleteProfile" type="button">Delete</button>
             <p id="profileMessage" role="status"></p>
             <small>Same name replaces an existing configuration. Saved locally, not synced.</small>
             <h2>Configuration portability</h2>
             <button id="exportConfig" type="button">Export configurations (JSON)</button>
-            <label>Import configuration file
-                <input id="importConfig" type="file" accept=".json,application/json">
-            </label>
+            <div class="help-field">
+                    <div class="help-label">
+                        <label for="importConfig">Import configuration file</label>
+                        <button type="button" class="info-button" id="help-importConfig" aria-label="Information: Import configuration file">i</button>
+                    </div>
+                    <input id="importConfig" type="file" accept=".json,application/json">
+                </div>
             <small>Import loads the active configuration and buffer settings; matching saved names are replaced, unrelated profiles are retained. Only import trusted files.</small>
             <p id="exchangeStatus" role="status"></p>
         </section>
 
         <section id="calculatePanel">
             <h2>Image and link configuration</h2>
-            <label>Camera / image-format preset
-                <select id="cameraPreset"></select>
-            </label>
-            <label>Compression preset
-                <select id="compressionPreset"></select>
-            </label>
+            <div class="help-field">
+                    <div class="help-label">
+                        <label for="cameraPreset">Camera / image-format preset</label>
+                        <button type="button" class="info-button" id="help-cameraPreset" aria-label="Information: Camera / image-format preset">i</button>
+                    </div>
+                    <select id="cameraPreset"></select>
+                </div>
+            <div class="help-field">
+                    <div class="help-label">
+                        <label for="compressionPreset">Compression preset</label>
+                        <button type="button" class="info-button" id="help-compressionPreset" aria-label="Information: Compression preset">i</button>
+                    </div>
+                    <select id="compressionPreset"></select>
+                </div>
             <small>Presets are illustrative, not measured codec performance or certified camera modes.</small>
             <form id="f">
                 <div class="grid">
-                    <label>
-                        Width (px)
-                        <!-- Width: number of stored pixel columns per frame; positive integer. -->
-                        <input id="w" type="number" min="1" step="1" required>
-                    </label>
+                    <div class="help-field">
+                    <div class="help-label">
+                        <label for="w">Width (px)</label>
+                        <button type="button" class="info-button" id="help-w" aria-label="Information: Width (px)">i</button>
+                    </div>
+                    <!-- Width: number of stored pixel columns per frame; positive integer. -->
+                    <input id="w" type="number" min="1" step="1" required>
+                </div>
 
-                    <label>
-                        Height (px)
-                        <!-- Height: number of stored pixel rows per frame; independent of width. -->
-                        <input id="h" type="number" min="1" step="1" required>
-                    </label>
+                    <div class="help-field">
+                    <div class="help-label">
+                        <label for="h">Height (px)</label>
+                        <button type="button" class="info-button" id="help-h" aria-label="Information: Height (px)">i</button>
+                    </div>
+                    <!-- Height: number of stored pixel rows per frame; independent of width. -->
+                    <input id="h" type="number" min="1" step="1" required>
+                </div>
 
-                    <label>
-                        Stored bits/pixel
-                        <!-- Stored bits per pixel, not necessarily ADC resolution.
+                    <div class="help-field">
+                    <div class="help-label">
+                        <label for="b">Stored bits/pixel</label>
+                        <button type="button" class="info-button" id="help-b" aria-label="Information: Stored bits/pixel">i</button>
+                    </div>
+                    <!-- Stored bits per pixel, not necessarily ADC resolution.
                              Use the container width for unpacked samples.
                              Set the default in config.mjs. -->
-                        <select id="b">
+                    <select id="b">
                             <option>8</option>
                             <option>10</option>
                             <option>12</option>
@@ -257,49 +326,75 @@
                             <option>24</option>
                             <option>32</option>
                         </select>
-                    </label>
+                </div>
 
-                    <label>
-                        Frame rate (Hz)
-                        <!-- Acquisition cadence in frames/second, not the display refresh rate. -->
-                        <input id="fps" type="number" min="0.01" step="any" required>
-                    </label>
+                    <div class="help-field">
+                    <div class="help-label">
+                        <label for="fps">Frame rate (Hz)</label>
+                        <button type="button" class="info-button" id="help-fps" aria-label="Information: Frame rate (Hz)">i</button>
+                    </div>
+                    <!-- Acquisition cadence in frames/second, not the display refresh rate. -->
+                    <input id="fps" type="number" min="0.01" step="any" required>
+                </div>
 
-                    <label>
-                        Capture duration (s)
-                        <!-- Capture duration in seconds; multiplied by cadence to estimate frames. -->
-                        <input id="d" type="number" min="0.01" step="any" required>
-                    </label>
+                    <div class="help-field">
+                    <div class="help-label">
+                        <label for="d">Capture duration (s)</label>
+                        <button type="button" class="info-button" id="help-d" aria-label="Information: Capture duration (s)">i</button>
+                    </div>
+                    <!-- Capture duration in seconds; multiplied by cadence to estimate frames. -->
+                    <input id="d" type="number" min="0.01" step="any" required>
+                </div>
 
-                    <label>
-                        Compression ratio (:1)
-                        <!-- Compression factor: raw bytes divided by compressed bytes. 1 means none. -->
-                        <input id="c" type="number" min="1" step="any" required>
-                    </label>
+                    <div class="help-field">
+                    <div class="help-label">
+                        <label for="c">Compression ratio (:1)</label>
+                        <button type="button" class="info-button" id="help-c" aria-label="Information: Compression ratio (:1)">i</button>
+                    </div>
+                    <!-- Compression factor: raw bytes divided by compressed bytes. 1 means none. -->
+                    <input id="c" type="number" min="1" step="any" required>
+                </div>
 
-                    <label>
-                        Transfer deadline (s)
-                        <!-- Allowed transmission interval in seconds; independent of capture duration. -->
-                        <input id="t" type="number" min="0.01" step="any" required>
-                    </label>
+                    <div class="help-field">
+                    <div class="help-label">
+                        <label for="t">Transfer deadline (s)</label>
+                        <button type="button" class="info-button" id="help-t" aria-label="Information: Transfer deadline (s)">i</button>
+                    </div>
+                    <!-- Allowed transmission interval in seconds; independent of capture duration. -->
+                    <input id="t" type="number" min="0.01" step="any" required>
+                </div>
 
-                    <label>
-                        Link capacity (Mbps)
-                        <!-- Sustained bandwidth available to this stream in decimal megabits/second. -->
-                        <input id="l" type="number" min="0.01" step="any" required>
-                    </label>
+                    <div class="help-field">
+                    <div class="help-label">
+                        <label for="l">Link capacity (Mbps)</label>
+                        <button type="button" class="info-button" id="help-l" aria-label="Information: Link capacity (Mbps)">i</button>
+                    </div>
+                    <!-- Sustained bandwidth available to this stream in decimal megabits/second. -->
+                    <input id="l" type="number" min="0.01" step="any" required>
+                </div>
 
-                    <label>
-                        Extra link overhead (%)
-                        <!-- Additional bytes as a percentage of compressed payload; 15 means multiply by 1.15. -->
-                        <input id="o" type="number" min="0" step="any" required>
-                    </label>
-                    <label>Identical cameras
-                        <input id="cameras" type="number" min="1" step="1" required>
-                    </label>
-                    <label>Continuous recording (hours)
-                        <input id="hours" type="number" min="0.01" step="any" required>
-                    </label>
+                    <div class="help-field">
+                    <div class="help-label">
+                        <label for="o">Extra link overhead (%)</label>
+                        <button type="button" class="info-button" id="help-o" aria-label="Information: Extra link overhead (%)">i</button>
+                    </div>
+                    <!-- Additional bytes as a percentage of compressed payload; 15 means multiply by 1.15. -->
+                    <input id="o" type="number" min="0" step="any" required>
+                </div>
+                    <div class="help-field">
+                    <div class="help-label">
+                        <label for="cameras">Identical cameras</label>
+                        <button type="button" class="info-button" id="help-cameras" aria-label="Information: Identical cameras">i</button>
+                    </div>
+                    <input id="cameras" type="number" min="1" step="1" required>
+                </div>
+                    <div class="help-field">
+                    <div class="help-label">
+                        <label for="hours">Continuous recording (hours)</label>
+                        <button type="button" class="info-button" id="help-hours" aria-label="Information: Continuous recording (hours)">i</button>
+                    </div>
+                    <input id="hours" type="number" min="0.01" step="any" required>
+                </div>
                 </div>
                 <!-- Reset is handled by ui.mjs using config.mjs. -->
                 <button type="reset">Reset defaults</button>
@@ -317,7 +412,7 @@
         <section id="resultsPanel" aria-live="polite">
             <h2>Clip and continuous bandwidth</h2>
             <div id="results" class="grid"></div>
-            <p id="status"></p>
+            <div class="output-label"><p id="status"></p><button id="help-status" type="button" class="info-button">i</button></div>
             <button id="exportResults" type="button">Export results (CSV)</button>
             <button id="shareResults" type="button">Share / copy results</button>
             <p id="resultsMessage" role="status"></p>
@@ -331,11 +426,23 @@
             <small>Decimal GB/TB, excluding transport overhead and filesystem metadata.</small>
             <h2>Data buffer occupancy</h2>
             <div class="grid">
-                <label>Initial link outage (s)<input id="outage" type="number" min="0" step="any" required></label>
-                <label>Buffer capacity (GB)<input id="capacity" type="number" min="0.01" step="any" required></label>
+                <div class="help-field">
+                    <div class="help-label">
+                        <label for="outage">Initial link outage (s)</label>
+                        <button type="button" class="info-button" id="help-outage" aria-label="Information: Initial link outage (s)">i</button>
+                    </div>
+                    <input id="outage" type="number" min="0" step="any" required>
+                </div>
+                <div class="help-field">
+                    <div class="help-label">
+                        <label for="capacity">Buffer capacity (GB)</label>
+                        <button type="button" class="info-button" id="help-capacity" aria-label="Information: Buffer capacity (GB)">i</button>
+                    </div>
+                    <input id="capacity" type="number" min="0.01" step="any" required>
+                </div>
             </div>
             <div id="bufferResults" class="grid"></div>
-            <p id="bufferStatus" role="status"></p>
+            <div class="output-label"><p id="bufferStatus" role="status"></p><button id="help-bufferStatus" type="button" class="info-button">i</button></div>
             <small>Initially empty buffer. Continuous recording for the configured hours; link starts after one initial outage and remains available. Overhead reduces effective payload service. Peak is unconstrained; overflow does not simulate data loss. Fluid approximation excludes individual frame bursts.</small>
         </section>
 
@@ -343,7 +450,11 @@
         <section id="analysisPanel" hidden>
             <h2>Sensitivity analysis</h2>
             <div class="grid">
-                <label>Vary input
+                <div class="help-field">
+                    <div class="help-label">
+                        <label for="chartAxis">Vary input</label>
+                        <button type="button" class="info-button" id="help-chartAxis" aria-label="Information: Vary input">i</button>
+                    </div>
                     <select id="chartAxis">
                         <option value="c">Compression ratio</option>
                         <option value="fps">Frame rate (Hz)</option>
@@ -351,26 +462,34 @@
                         <option value="w">Width (px)</option>
                         <option value="hours">Recording hours</option>
                     </select>
-                </label>
-                <label>Measure output
+                </div>
+                <div class="help-field">
+                    <div class="help-label">
+                        <label for="chartMetric">Measure output</label>
+                        <button type="button" class="info-button" id="help-chartMetric" aria-label="Information: Measure output">i</button>
+                    </div>
                     <select id="chartMetric">
                         <option value="required">Required clip bandwidth</option>
                         <option value="streamMbps">Continuous link rate</option>
                         <option value="seconds">Clip transfer time</option>
                         <option value="storageGB">Recording storage</option>
                     </select>
-                </label>
+                </div>
             </div>
-            <h3 id="chartTitle"></h3>
+            <div class="output-label"><h3 id="chartTitle"></h3><button id="help-chart" type="button" class="info-button">i</button></div>
             <div id="chart" aria-label="Sensitivity chart with numeric values"></div>
             <small>* Current setting. All other inputs are held constant. Bars share a zero baseline.</small>
         </section>
 
         <section id="comparePanel" hidden>
             <h2>Compare configurations</h2>
-            <label>Saved comparison configuration
-                <select id="compareProfile"></select>
-            </label>
+            <div class="help-field">
+                    <div class="help-label">
+                        <label for="compareProfile">Saved comparison configuration</label>
+                        <button type="button" class="info-button" id="help-compareProfile" aria-label="Information: Saved comparison configuration">i</button>
+                    </div>
+                    <select id="compareProfile"></select>
+                </div>
             <div id="compareResults" class="grid" aria-live="polite"></div>
             <small>Compare the current configuration with one saved configuration. Values are absolute, not percentage changes.</small>
         </section>
@@ -384,6 +503,15 @@
         <button id="navCompare" type="button"><span aria-hidden="true">⇄</span>Compare</button>
         <button id="navSettings" type="button"><span aria-hidden="true">⚙</span>Settings</button>
     </nav>
+
+    <!-- One shared help panel avoids duplicating long equations in the view. -->
+    <aside id="helpPanel" class="help-panel" aria-labelledby="helpTitle" hidden>
+        <header>
+            <h2 id="helpTitle">Information</h2>
+            <button id="closeHelp" type="button" aria-label="Close information">Close</button>
+        </header>
+        <div id="helpBody" aria-live="polite"></div>
+    </aside>
 
     <!-- Native ES modules keep the view separate from tested engineering logic. -->
     <script type="module" src="ui.mjs"></script>
