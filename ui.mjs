@@ -47,6 +47,13 @@ function refreshProfiles(selected = '') {
     select.value = selected;
     el('loadProfile').disabled = !select.value;
     el('deleteProfile').disabled = !select.value;
+    const compare = el('compareProfile');
+    const prior = compare.value;
+    compare.replaceChildren();
+    option(compare, '', 'Choose a saved configuration');
+    profiles.forEach(p => option(compare, p.name, p.name));
+    compare.value = profiles.some(p => p.name === prior) ? prior : '';
+    renderCompare(readInputs());
 }
 function showProfileMessage(message) {
     el('profileMessage').textContent = message;
@@ -103,9 +110,30 @@ function renderChart(p) {
     }
 }
 
+// Compare a saved profile to the current values without modifying either.
+function renderCompare(p) {
+    const container = el('compareResults');
+    container.replaceChildren();
+    const other = profiles.find(x => x.name === el('compareProfile').value);
+    if (!other || !valid(p)) {
+        container.textContent = 'Select a saved configuration and enter valid current inputs.';
+        return;
+    }
+    try {
+        const a = calculate(p), b = calculate(other.values);
+        for (const [key, title, unit] of [['required','Clip bandwidth',' Mbps'], ['streamMbps','Continuous rate',' Mbps'], ['storageGB','Storage',' GB'], ['seconds','Transfer time',' s']]) {
+            const left = document.createElement('div'), right = document.createElement('div');
+            left.textContent = 'Current ' + title + ': ' + fmt(a[key]) + unit;
+            right.textContent = 'Saved ' + title + ': ' + fmt(b[key]) + unit;
+            container.append(left, right);
+        }
+    } catch { container.textContent = 'Comparison exceeds numeric limits.'; }
+}
+
 function render() {
     const p = readInputs();
     syncPresets(p);
+    renderCompare(p);
     if (!form.checkValidity() || !valid(p)) {
         el('results').textContent = 'Enter valid values in all fields.';
         el('storageResults').replaceChildren();
@@ -197,6 +225,23 @@ el('deleteProfile').addEventListener('click', () => {
     } catch (error) { showProfileMessage('Not deleted: ' + error.message); }
 });
 for (const id of ['chartAxis', 'chartMetric']) el(id).addEventListener('change', render);
+el('compareProfile').addEventListener('change', render);
+const tabs = {
+    Calculate: ['calculatePanel', 'resultsPanel'],
+    Storage: ['storagePanel'],
+    Analysis: ['analysisPanel'],
+    Compare: ['comparePanel'],
+    Settings: ['settingsPanel']
+};
+function navigate(name) {
+    for (const [tab, panels] of Object.entries(tabs)) {
+        for (const panel of panels) el(panel).hidden = tab !== name;
+        el('nav' + tab).setAttribute('aria-current', tab === name ? 'page' : 'false');
+    }
+    window.scrollTo?.(0, 0);
+}
+for (const name of Object.keys(tabs)) el('nav' + name).addEventListener('click', () => navigate(name));
+navigate('Calculate');
 render();
 
 // The service worker precaches every runtime module and the background.
